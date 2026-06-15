@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import {
   Briefcase, Plus, Trash, PencilSimple, X, CircleNotch, CheckCircle,
   CaretDown, CaretUp, ClipboardText, GraduationCap, BookOpen, Lightbulb,
-  Robot, Cpu,
+  Robot, Cpu, FileArrowUp, FileMd,
 } from '@phosphor-icons/react'
 import { saveExperienceEntry, removeExperienceEntry, parseResumesWithLlm, getParseProgress } from '#/lib/experience.api.ts'
 import type { ExperienceEntry, ExperienceCategory } from '#/lib/experience.api.ts'
@@ -171,6 +171,12 @@ export function ExperienceProfileSection({
   const [aiProgressLog, setAiProgressLog] = useState<string[]>([])
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
+  // File upload for work-output markdown
+  const [uploadedFileText, setUploadedFileText] = useState<string | null>(null)
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null)
+  const [showFilePicker, setShowFilePicker] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   // ── Entry CRUD ───────────────────────────────────────────────────
 
   const startAdd = (category: ExperienceCategory = 'work') => {
@@ -334,6 +340,45 @@ export function ExperienceProfileSection({
     } finally {
       setAiParsing(false)
       setAiProgressStep(null)
+    }
+  }
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const text = ev.target?.result as string
+      setUploadedFileText(text)
+      setUploadedFileName(file.name)
+      setShowFilePicker(true)
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
+  const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null)
+  const [fileAttachSaving, setFileAttachSaving] = useState(false)
+
+  const handleAttachToEntry = async (mode: 'replace' | 'append') => {
+    if (!uploadedFileText || selectedEntryId === null) return
+    const target = entries.find((e) => e.id === selectedEntryId)
+    if (!target) return
+    setFileAttachSaving(true)
+    try {
+      const newDescription = mode === 'append' && target.description.trim()
+        ? `${target.description}\n\n---\n\n${uploadedFileText}`
+        : uploadedFileText
+      const result = await saveExperienceEntry({ data: { ...target, description: newDescription } })
+      setEntries(entries.map((e) => (e.id === result.id ? result : e)))
+      setShowFilePicker(false)
+      setUploadedFileText(null)
+      setUploadedFileName(null)
+      setSelectedEntryId(null)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } finally {
+      setFileAttachSaving(false)
     }
   }
 
@@ -529,7 +574,7 @@ export function ExperienceProfileSection({
       })}
 
       {/* ── Action buttons ────────────────────────────────────── */}
-      {!editing && !parsedPreview && !showPaste && (
+      {!editing && !parsedPreview && !showPaste && !showFilePicker && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           {CATEGORY_ORDER.map((cat) => {
             const config = CATEGORY_CONFIG[cat]
@@ -570,6 +615,18 @@ export function ExperienceProfileSection({
           )}
           {hasResumes && !anyProviderAvailable && (
             <span className="text-xs text-[var(--sea-ink-soft)] italic">Set up an AI provider above to enable parsing</span>
+          )}
+
+          {/* Import work-output markdown file */}
+          {anyProviderAvailable && (
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={aiParsing}
+              className="flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-500/20 disabled:opacity-40"
+            >
+              <FileArrowUp className="h-4 w-4" />
+              Import Work Output
+            </button>
           )}
         </div>
       )}
@@ -654,6 +711,94 @@ export function ExperienceProfileSection({
               {selectedResumes.size === 0 ? `All ${resumes.length} resumes` : `${selectedResumes.size} selected`}
             </span>
           </div>
+        </div>
+      )}
+
+      {/* ── File attach panel ────────────────────────────────── */}
+      {showFilePicker && !parsedPreview && (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/30 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[var(--sea-ink)]">Attach to experience entry</h3>
+            <button
+              onClick={() => { setShowFilePicker(false); setUploadedFileText(null); setUploadedFileName(null); setSelectedEntryId(null) }}
+              className="text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* File summary */}
+          <div className="flex items-center gap-3 rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2.5">
+            <FileMd className="h-5 w-5 shrink-0 text-emerald-600" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium text-[var(--sea-ink)]">{uploadedFileName}</div>
+              <div className="text-xs text-[var(--sea-ink-soft)]">
+                {uploadedFileText ? `${Math.round(uploadedFileText.length / 1024)}KB` : ''} · ready to attach
+              </div>
+            </div>
+          </div>
+
+          {/* Entry picker */}
+          <div>
+            <p className="mb-2 text-xs font-medium text-[var(--sea-ink-soft)]">
+              Select the experience entry this file belongs to:
+            </p>
+            <div className="max-h-56 overflow-y-auto space-y-1.5">
+              {CATEGORY_ORDER.flatMap((cat) =>
+                entries
+                  .filter((e) => (e.category ?? 'work') === cat)
+                  .map((entry) => {
+                    const config = CATEGORY_CONFIG[entry.category ?? 'work']
+                    const Icon = config.icon
+                    const isSelected = selectedEntryId === entry.id
+                    return (
+                      <button
+                        key={entry.id}
+                        onClick={() => setSelectedEntryId(isSelected ? null : entry.id!)}
+                        className={`w-full rounded-lg border px-3 py-2.5 text-left transition ${
+                          isSelected
+                            ? 'border-emerald-400 bg-emerald-50 ring-1 ring-emerald-400'
+                            : 'border-[var(--line)] bg-[var(--surface)] hover:bg-[var(--surface-strong)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: config.color }} />
+                          <span className="text-sm font-medium text-[var(--sea-ink)] truncate">
+                            {entry.role || entry.description.slice(0, 40)}
+                          </span>
+                          {entry.company && (
+                            <span className="text-xs text-[var(--sea-ink-soft)] truncate">· {entry.company}</span>
+                          )}
+                        </div>
+                      </button>
+                    )
+                  })
+              )}
+            </div>
+          </div>
+
+          {/* Actions */}
+          {selectedEntryId !== null && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-emerald-200">
+              <span className="text-xs text-[var(--sea-ink-soft)] mr-1">Add file content to description:</span>
+              <button
+                onClick={() => handleAttachToEntry('replace')}
+                disabled={fileAttachSaving}
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-500/20 disabled:opacity-50"
+              >
+                {fileAttachSaving ? <CircleNotch className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle className="h-3.5 w-3.5" />}
+                Replace description
+              </button>
+              <button
+                onClick={() => handleAttachToEntry('append')}
+                disabled={fileAttachSaving}
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--lagoon)]/10 px-3 py-1.5 text-xs font-medium text-[var(--lagoon)] transition hover:bg-[var(--lagoon)]/15 disabled:opacity-50"
+              >
+                {fileAttachSaving ? <CircleNotch className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                Append to description
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1007,6 +1152,15 @@ export function ExperienceProfileSection({
           </button>
         </div>
       )}
+
+      {/* Hidden file input for work-output markdown */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".md,.txt,.markdown"
+        className="hidden"
+        onChange={handleFileSelect}
+      />
 
       {/* Saved toast */}
       {saved && !editing && (

@@ -401,8 +401,12 @@ async function syncDriveFiles(
     .where(and(eq(schema.uploads.category, category), isNotNull(schema.uploads.driveFileId)))
   const syncedIds = new Set(existing.map((r) => r.driveFileId))
 
-  // Filter out PRIMARY- copies and already-synced files
-  const newFiles = driveFiles.filter((f) => !f.name.startsWith('PRIMARY-') && !syncedIds.has(f.id))
+  // For cover letters, skip PRIMARY- prefixed files (those are named templates, not samples to import).
+  // For resumes, allow PRIMARY- files so users can import their primary Google Doc template.
+  const newFiles = driveFiles.filter((f) => {
+    if (category === 'cover-letter' && f.name.startsWith('PRIMARY-')) return false
+    return !syncedIds.has(f.id)
+  })
 
   const imported: FileInfo[] = []
   const embedFailures: string[] = []

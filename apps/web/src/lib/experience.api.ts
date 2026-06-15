@@ -68,22 +68,27 @@ export const getParseProgress = createServerFn({ method: 'GET' }).handler(async 
 })
 
 export const parseResumesWithLlm = createServerFn({ method: 'POST' })
-  .inputValidator((data: { resumeNames?: string[] }) => data)
+  .inputValidator((data: { resumeNames?: string[]; rawText?: string }) => data)
   .handler(async ({ data }) => {
   const sessionId = crypto.randomUUID()
   activeParseSessionId = sessionId
 
-  setCliProgress(sessionId, 'Reading uploaded resumes...')
-  const resumeText = data.resumeNames && data.resumeNames.length > 0
-    ? await readResumeTextsByName(data.resumeNames)
-    : await readAllResumeTexts()
-  if (!resumeText.trim()) {
-    clearCliProgress(sessionId)
-    activeParseSessionId = null
-    throw new Error('No resume text found. Upload at least one resume first.')
+  let resumeText: string
+  if (data.rawText) {
+    resumeText = data.rawText
+    setCliProgress(sessionId, `Loaded ${Math.round(resumeText.length / 1024)}KB from uploaded file`)
+  } else {
+    setCliProgress(sessionId, 'Reading uploaded resumes...')
+    resumeText = data.resumeNames && data.resumeNames.length > 0
+      ? await readResumeTextsByName(data.resumeNames)
+      : await readAllResumeTexts()
+    if (!resumeText.trim()) {
+      clearCliProgress(sessionId)
+      activeParseSessionId = null
+      throw new Error('No resume text found. Upload at least one resume first.')
+    }
+    setCliProgress(sessionId, `Loaded ${Math.round(resumeText.length / 1024)}KB of resume text`)
   }
-
-  setCliProgress(sessionId, `Loaded ${Math.round(resumeText.length / 1024)}KB of resume text`)
   const activeProvider = await getActiveCliProvider()
 
   type ParsedEntry = { company: string; role: string; start_date: string; end_date: string | null; description: string; skills: string[] }

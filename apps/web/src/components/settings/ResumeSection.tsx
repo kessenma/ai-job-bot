@@ -164,7 +164,11 @@ export function ResumeSection({
                       Primary
                     </span>
                   )}
-                  {r.driveFileId ? (
+                  {r.mimeType === 'application/vnd.google-apps.document' ? (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-600">
+                      <GoogleDriveLogo className="h-2.5 w-2.5" /> Google Doc
+                    </span>
+                  ) : r.driveFileId ? (
                     <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-600">
                       <GoogleDriveLogo className="h-2.5 w-2.5" /> Drive
                     </span>

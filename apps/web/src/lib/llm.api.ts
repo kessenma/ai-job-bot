@@ -281,41 +281,129 @@ export const generateResume = createServerFn({ method: 'POST' })
       company: string
       role: string
       jobDescription?: string
-      experienceEntries: { company: string; role: string; dates: string; description: string; skills: string[] }[]
-      candidateName: string
       existingResumeText?: string
       modelId?: string
     }) => data,
   )
   .handler(async ({ data }) => {
-    const providerConfig = data.modelId ? {} : await getActiveProviderConfig()
-    const resumeText = data.existingResumeText || (await readResumeText())
+    const [resumeText, experienceEntries] = await Promise.all([
+      data.existingResumeText ? Promise.resolve(data.existingResumeText) : readResumeText(),
+      listExperienceEntries(),
+    ])
 
-    const res = await fetch(`${LLM_URL}/generate-resume`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        company: data.company,
-        role: data.role,
-        job_description: data.jobDescription || '',
-        experience_entries: data.experienceEntries,
-        candidate_name: data.candidateName,
-        existing_resume_text: resumeText,
-        model_id: data.modelId || providerConfig.model_id,
-        cli_path: providerConfig.cli_path,
-      }),
-      signal: AbortSignal.timeout(180000), // 3 min for resume generation
-    })
+    const experienceBlock = experienceEntries.map((e) => {
+      const dates = `${e.startDate || ''} - ${e.endDate ?? 'Present'}`
+      const skills = Array.isArray(e.skills) ? e.skills.join(', ') : ''
+      return `${e.company} — ${e.role} (${dates})\n${e.description}${skills ? `\nSkills: ${skills}` : ''}`
+    }).join('\n\n')
 
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}))
-      throw new Error((body as { detail?: string }).detail || `HTTP ${res.status}`)
+    const promptParts: string[] = [
+      'You are tailoring a resume for a specific job. Preserve the existing resume\'s structure, sections, and formatting exactly. Only adjust:',
+      '- Job titles/role names to better align with the target role where honest',
+      '- Bullet point descriptions to emphasize skills and achievements most relevant to the job',
+      '- Skills section to highlight matching technologies/competencies',
+      '',
+      'Do NOT add new jobs, remove sections, or change contact info/dates.',
+    ]
+    if (resumeText) {
+      promptParts.push(`\n--- EXISTING RESUME (preserve structure) ---\n${resumeText}`)
+    }
+    if (experienceBlock) {
+      promptParts.push(`\n--- EXPERIENCE DETAIL (use for richer bullet points) ---\n${experienceBlock}`)
+    }
+    promptParts.push(`\n--- TARGET ROLE ---`)
+    promptParts.push(`Company: ${data.company}`)
+    promptParts.push(`Role: ${data.role}`)
+    if (data.jobDescription) promptParts.push(`\nJob Description:\n${data.jobDescription}`)
+    promptParts.push(`\n\nOutput ONLY the updated resume text in the same format as the original.`)
+
+    const fullPrompt = promptParts.join('\n')
+
+    const generateViaCli = async (provider: 'claude' | 'copilot' | 'codex') => {
+      const startTime = Date.now()
+      const callCli = provider === 'copilot' ? callCopilotCli : provider === 'codex' ? callCodexCli : callClaudeCli
+      const response = await callCli(fullPrompt)
+      return {
+        resumeText: response.text,
+        generationTime: (Date.now() - startTime) / 1000,
+      }
     }
 
-    const result = await res.json()
-    return {
-      resumeText: (result as { resume_text: string }).resume_text,
-      generationTime: (result as { generation_time_s: number }).generation_time_s,
+    const generateViaLlmService = async () => {
+      const providerConfig = data.modelId ? {} : await getActiveProviderConfig()
+      const res = await fetch(`${LLM_URL}/generate-resume`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          company: data.company,
+          role: data.role,
+          job_description: data.jobDescription || '',
+          existing_resume_text: resumeText,
+          experience_entries: experienceEntries.map((e) => ({
+            company: e.company,
+            role: e.role,
+            dates: `${e.startDate || ''} - ${e.endDate ?? 'Present'}`,
+            description: e.description,
+            skills: e.skills,
+          })),
+          model_id: data.modelId || providerConfig.model_id,
+          cli_path: providerConfig.cli_path,
+        }),
+        signal: AbortSignal.timeout(180000),
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error((body as { detail?: string }).detail || `HTTP ${res.status}`)
+      }
+      const result = await res.json()
+      return {
+        resumeText: (result as { resume_text: string }).resume_text,
+        generationTime: (result as { generation_time_s: number }).generation_time_s,
+      }
+    }
+
+    const findFallbackCli = async (): Promise<'claude' | 'copilot' | 'codex' | null> => {
+      const checks: Array<{ provider: 'claude' | 'copilot' | 'codex'; pathKey: string; authKey: string }> = [
+        { provider: 'claude', pathKey: 'claude_cli_path', authKey: 'claude_cli_authenticated' },
+        { provider: 'copilot', pathKey: 'gh_cli_path', authKey: 'gh_cli_authenticated' },
+        { provider: 'codex', pathKey: 'codex_cli_path', authKey: 'codex_cli_authenticated' },
+      ]
+      for (const { provider, pathKey, authKey } of checks) {
+        const path = await getConfigValue(pathKey)
+        const auth = await getConfigValue(authKey)
+        if (path && auth === 'true') return provider
+      }
+      return null
+    }
+
+    const activeProvider = await getActiveCliProvider()
+
+    if (activeProvider === 'claude' || activeProvider === 'copilot' || activeProvider === 'codex') {
+      return generateViaCli(activeProvider)
+    }
+
+    if (activeProvider === 'local') {
+      try {
+        return await generateViaLlmService()
+      } catch (llmError) {
+        const fallback = await findFallbackCli()
+        if (fallback) {
+          console.log(`[generate-resume] LLM service unavailable, falling back to ${fallback} CLI`)
+          return generateViaCli(fallback)
+        }
+        throw llmError
+      }
+    }
+
+    try {
+      return await generateViaLlmService()
+    } catch {
+      const fallback = await findFallbackCli()
+      if (fallback) {
+        console.log(`[generate-resume] LLM service unavailable, falling back to ${fallback} CLI`)
+        return generateViaCli(fallback)
+      }
+      throw new Error('No LLM provider available. Start the LLM service or configure a CLI provider in Settings.')
     }
   })
 

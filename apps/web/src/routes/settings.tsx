@@ -10,6 +10,7 @@ import { getApplyErrors } from '#/lib/error-log.api.ts'
 import { getJobPreferences } from '#/lib/preferences.api.ts'
 import { getExperienceEntries } from '#/lib/experience.api.ts'
 import { getGeneratedLetters } from '#/lib/cover-letter-gen.api.ts'
+import { getGeneratedResumes } from '#/lib/resume-gen.api.ts'
 import { getDriveWorkspaceStatus } from '#/lib/drive-workspace.api.ts'
 import { getAllCliStatuses } from '#/lib/cli-detect.api.ts'
 import { getAppConfig } from '#/lib/config.api.ts'
@@ -27,11 +28,12 @@ import { LogoutSection } from '#/components/settings/LogoutSection.tsx'
 import { ExperienceProfileSection } from '#/components/settings/ExperienceProfileSection.tsx'
 import { CreditsSection } from '#/components/settings/CreditsSection.tsx'
 import { LlmSetupWizard } from '#/components/setup/LlmSetupWizard.tsx'
+import { ResumeGenerator } from '#/components/settings/ResumeGenerator.tsx'
 
 export const Route = createFileRoute('/settings')({
   beforeLoad: requireAuth,
   loader: async () => {
-    const [resumes, coverLetters, gmailStatus, sheetsStatus, llmStatus, llmModels, applyErrors, jobPreferences, linkedInCredentialsStatus, experienceEntries, generatedLetters, workspaceStatus, cliStatuses, appConfig] = await Promise.all([
+    const [resumes, coverLetters, gmailStatus, sheetsStatus, llmStatus, llmModels, applyErrors, jobPreferences, linkedInCredentialsStatus, experienceEntries, generatedLetters, generatedResumes, workspaceStatus, cliStatuses, appConfig] = await Promise.all([
       getResumes(),
       getCoverLetters(),
       getGmailStatus(),
@@ -43,17 +45,18 @@ export const Route = createFileRoute('/settings')({
       getLinkedInCredentialsStatus(),
       getExperienceEntries(),
       getGeneratedLetters({ data: {} }),
+      getGeneratedResumes(),
       getDriveWorkspaceStatus(),
       getAllCliStatuses(),
       getAppConfig(),
     ])
-    return { resumes, coverLetters, gmailStatus, sheetsStatus, llmStatus, llmModels, applyErrors, jobPreferences, linkedInCredentialsStatus, experienceEntries, generatedLetters, workspaceStatus, cliStatuses, appConfig }
+    return { resumes, coverLetters, gmailStatus, sheetsStatus, llmStatus, llmModels, applyErrors, jobPreferences, linkedInCredentialsStatus, experienceEntries, generatedLetters, generatedResumes, workspaceStatus, cliStatuses, appConfig }
   },
   component: Settings,
 })
 
 function Settings() {
-  const { resumes: initialResumes, coverLetters: initialCoverLetters, gmailStatus, sheetsStatus, llmStatus, llmModels, applyErrors, jobPreferences, linkedInCredentialsStatus, experienceEntries, generatedLetters, workspaceStatus: initialWorkspaceStatus, cliStatuses, appConfig } = Route.useLoaderData()
+  const { resumes: initialResumes, coverLetters: initialCoverLetters, gmailStatus, sheetsStatus, llmStatus, llmModels, applyErrors, jobPreferences, linkedInCredentialsStatus, experienceEntries, generatedLetters, generatedResumes, workspaceStatus: initialWorkspaceStatus, cliStatuses, appConfig } = Route.useLoaderData()
   const [resumes, setResumes] = useState(initialResumes)
   const [coverLetters, setCoverLetters] = useState(initialCoverLetters)
   const [generatedCoverLetters, setGeneratedCoverLetters] = useState(generatedLetters)
@@ -111,6 +114,7 @@ function Settings() {
       <ApplyErrorLog errors={applyErrors} />
 
       <ResumeSection resumes={resumes} onResumesChange={setResumes} workspaceConfig={workspaceStatus.config} />
+      <ResumeGenerator initialHistory={generatedResumes} />
       <CoverLetterManagement
         coverLetters={coverLetters}
         onCoverLettersChange={setCoverLetters}

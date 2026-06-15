@@ -50,18 +50,18 @@ export async function callClaudeCli(
   const sid = options?.sessionId || crypto.randomUUID()
 
   setCliProgress(sid, `Sending ${Math.round(prompt.length / 1024)}KB to ${model}...`)
-  console.log(`[claude-cli] Spawning: ${cliPath} -p --output-format json --model ${model}`)
+  console.log(`[claude-cli] Spawning: ${cliPath} -p <prompt> --output-format json --model ${model}`)
   console.log(`[claude-cli] Prompt size: ${prompt.length} chars (${Math.round(prompt.length / 1024)}KB)`)
 
   const startMs = Date.now()
 
-  // Write prompt to a temp file to avoid stdin pipe issues with large prompts.
-  // Bun's Blob stdin can cause empty `result` fields when the prompt is large.
-  const tmpFile = `/tmp/claude-prompt-${sid}.txt`
-  await Bun.write(tmpFile, prompt)
-
+  // Pass prompt directly as the -p argument via Bun.spawn args array.
+  // This avoids shell escaping and the stdin-pipe empty-result bug that
+  // affects large prompts (40KB+ work-output files trigger it reliably).
+  // --tools "" disables all built-in tools (bash, file ops, etc.) so Claude
+  // responds with plain text instead of routing the answer through tool calls.
   const proc = Bun.spawn(
-    ['sh', '-c', `cat "${tmpFile}" | "${cliPath}" -p --output-format json --model "${model}"`],
+    [cliPath, '-p', prompt, '--output-format', 'json', '--model', model, '--tools', ''],
     {
       stdout: 'pipe',
       stderr: 'pipe',
@@ -98,9 +98,6 @@ export async function callClaudeCli(
 
   clearTimeout(timeout)
   const exitCode = await proc.exited
-
-  // Clean up temp file
-  try { await Bun.file(tmpFile).exists() && (await import('node:fs/promises')).unlink(tmpFile) } catch { /* ignore */ }
 
   const stdout = stdoutChunks.join('')
   const stderr = stderrChunks.join('')
