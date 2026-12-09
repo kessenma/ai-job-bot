@@ -49,6 +49,9 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
+# openssl makes the self-signed certificate for HTTPS_PORT (apps/web/tls.ts)
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+
 # Create non-root user
 RUN groupadd --system --gid 1001 appuser && \
     useradd --system --uid 1001 --gid appuser appuser
@@ -58,6 +61,8 @@ COPY --from=builder --chown=appuser:appuser /app/package.json ./package.json
 COPY --from=builder --chown=appuser:appuser /app/node_modules ./node_modules
 COPY --from=builder --chown=appuser:appuser /app/apps/web/dist ./apps/web/dist
 COPY --from=builder --chown=appuser:appuser /app/apps/web/server.ts ./apps/web/server.ts
+COPY --from=builder --chown=appuser:appuser /app/apps/web/tls.ts ./apps/web/tls.ts
+COPY --from=builder --chown=appuser:appuser /app/apps/web/pair.ts ./apps/web/pair.ts
 COPY --from=builder --chown=appuser:appuser /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=builder --chown=appuser:appuser /app/apps/web/package.json ./apps/web/package.json
 COPY --from=builder --chown=appuser:appuser /app/packages/db ./packages/db
@@ -69,7 +74,7 @@ RUN mkdir -p /app/data/uploads/resume /app/data/uploads/cover-letter && \
 
 USER appuser
 
-EXPOSE 3000
+EXPOSE 3000 3443
 
 ENV PORT=3000
 ENV HOST="0.0.0.0"

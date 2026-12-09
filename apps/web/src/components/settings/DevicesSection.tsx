@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { DeviceMobile, Trash } from '@phosphor-icons/react'
-import { getSignedInDevices, revokeSignedInDevice } from '#/lib/devices.api.ts'
+import { Copy, DeviceMobile, Link, Trash } from '@phosphor-icons/react'
+import { createPairingLink, getSignedInDevices, revokeSignedInDevice } from '#/lib/devices.api.ts'
 
 type Device = Awaited<ReturnType<typeof getSignedInDevices>>[number]
 
@@ -13,6 +13,8 @@ function formatDate(value: string | null) {
 export function DevicesSection() {
   const [devices, setDevices] = useState<Device[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [pairing, setPairing] = useState<{ link: string; expiresInMinutes: number } | null>(null)
+  const [copied, setCopied] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -29,12 +31,28 @@ export function DevicesSection() {
 
   const handleRevoke = useCallback(
     async (device: Device) => {
-      if (!window.confirm(`Sign out "${device.name ?? 'Phone'}"? It will need the password again.`)) return
+      if (!window.confirm(`Sign out "${device.name ?? 'Phone'}"? It will need to sign in or pair again.`)) return
       await revokeSignedInDevice({ data: { id: device.id } })
       await load()
     },
     [load],
   )
+
+  const handlePair = useCallback(async () => {
+    try {
+      setPairing(await createPairingLink())
+      setCopied(false)
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    }
+  }, [])
+
+  const handleCopy = useCallback(async () => {
+    if (!pairing) return
+    await navigator.clipboard.writeText(pairing.link)
+    setCopied(true)
+  }, [pairing])
 
   return (
     <section className="mt-6 island-shell rounded-2xl p-6">
@@ -43,8 +61,35 @@ export function DevicesSection() {
         Signed-in phones
       </h2>
       <p className="mb-4 text-sm text-[var(--sea-ink-soft)]">
-        Phones that signed in with the app password. Sign one out if you lose it.
+        Phones that signed in to this server. Sign one out if you lose it.
       </p>
+      <div className="mb-4">
+        <button
+          onClick={handlePair}
+          className="flex items-center gap-1 rounded-lg border border-[var(--line)] px-3 py-1.5 text-xs font-medium text-[var(--sea-ink)] transition hover:bg-[var(--line)]"
+        >
+          <Link className="h-3.5 w-3.5" />
+          Pair a phone
+        </button>
+        {pairing ? (
+          <div className="mt-3 space-y-2">
+            <p className="text-xs text-[var(--sea-ink-soft)]">
+              Send this link to your phone, then paste it in the Job Bot app. It works once, for{' '}
+              {pairing.expiresInMinutes} minutes.
+            </p>
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded bg-[var(--line)] px-2 py-1 text-xs">{pairing.link}</code>
+              <button
+                onClick={handleCopy}
+                className="flex items-center gap-1 rounded-lg border border-[var(--line)] px-2 py-1 text-xs"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {devices === null ? null : devices.length === 0 ? (
         <p className="text-sm text-[var(--sea-ink-soft)]">No phones signed in.</p>
