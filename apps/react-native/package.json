@@ -3,14 +3,13 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "android": "react-native run-android",
-    "ios": "react-native run-ios",
+    "android": "react-native run-android --port 8095",
+    "ios": "react-native run-ios --port 8095",
     "macos": "react-native run-macos",
     "macos-no-packager": "react-native run-macos --no-packager",
-    "start": "react-native start",
-    "start-reset": "rm -rf \"$HOME/Library/Developer/Xcode/DerivedData/JobAppBot-\"* 2>/dev/null; defaults write org.reactjs.native.JobAppBot RCT_jsLocation localhost 2>/dev/null; react-native start --reset-cache",
-    "metro-kill": "lsof -ti:8081 | xargs kill -9 2>/dev/null; echo 'Metro killed'",
-    "postinstall": "cd node_modules && ln -sf ../../../node_modules/react-native react-native 2>/dev/null; ln -sf ../../../node_modules/react-native-macos react-native-macos 2>/dev/null; echo 'Symlinks created'",
+    "start": "react-native start --port 8095",
+    "start-reset": "react-native start --port 8095 --reset-cache",
+    "metro-kill": "lsof -ti:8095 | xargs kill -9 2>/dev/null; echo 'Metro killed'",
     "test": "jest"
   },
   "dependencies": {
@@ -25,6 +24,7 @@
     "react-native-macos": "^0.81.3",
     "react-native-reanimated": "^4.2.2",
     "react-native-safe-area-context": "^5.5.2",
+    "react-native-screens": "^4.24.0",
     "react-native-svg": "^15.15.3",
     "react-native-worklets": "^0.7.4"
   },
