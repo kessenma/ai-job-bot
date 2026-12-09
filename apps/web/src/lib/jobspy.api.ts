@@ -3,6 +3,7 @@ import { classifyATS } from '@job-app-bot/shared/ats-classifier'
 import { db, schema } from '@job-app-bot/db'
 import { eq, or } from 'drizzle-orm'
 import { parseLocation } from './location-parser.ts'
+import { parseJobDescription } from './description-parser.ts'
 import type { JobSpyResult } from '#/lib/types.ts'
 
 const JOBSPY_URL = process.env.JOBSPY_SERVICE_URL || 'http://localhost:8085'
@@ -57,6 +58,8 @@ export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
     jobUrl: string
     location: string
     site: string
+    /** The posting text from the search result, kept so the job can be read and scored later. */
+    description?: string | null
   }) => data)
   .handler(async ({ data }) => {
     const { ensureJobSearchTab, appendToJobSearchTab } = await import('./sheets.server.ts')
@@ -93,6 +96,23 @@ export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
       applicationStatus: 'Not Applied',
       searchedAt: now,
     }).returning()
+
+    if (data.description?.trim()) {
+      const parsed = parseJobDescription(data.description)
+      await db
+        .insert(schema.jobDescriptions)
+        .values({
+          jobUrl,
+          raw: data.description,
+          skills: parsed.skills,
+          companyInfo: parsed.companyInfo,
+          pay: parsed.pay,
+          other: parsed.other,
+          language: parsed.language,
+          scrapedAt: now,
+        })
+        .onConflictDoNothing()
+    }
 
     // Write to Google Sheet
     try {

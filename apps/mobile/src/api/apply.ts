@@ -54,6 +54,7 @@ export function addToTracker(result: JobSpyResult) {
     jobUrl: result.jobUrl,
     location: result.location,
     site: result.site,
+    description: result.description ?? null,
   })
 }
 
