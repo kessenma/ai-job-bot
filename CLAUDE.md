@@ -11,6 +11,7 @@ This app is a job bot application bot meant to automate searching for, scraping 
 
 - Every server function checks the caller's own session (`apps/web/src/lib/auth-middleware.ts`). Only sign-in functions are public; add new public ones to `PUBLIC_SERVER_FNS` on purpose.
 - Browsers use the `jab_session` cookie. Phones use a device token (`Authorization: Bearer`). Both are rows in `auth_sessions`, stored hashed.
+- Phones on a server without a domain pair with a one-time link and a pinned self-signed certificate (`HTTPS_PORT`, `apps/web/tls.ts`, `apps/mobile/Modules/PinnedFetch`). See `docs/mobile-pairing.md`.
 
 ## Phone API
 

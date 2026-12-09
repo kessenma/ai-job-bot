@@ -16,8 +16,12 @@ services:
       LLM_SERVICE_URL: http://llm:8083
       PLAYWRIGHT_SERVICE_URL: http://playwright:8084
       JOBSPY_SERVICE_URL: http://jobspy:8085
+      # HTTPS with a self-signed certificate for phones paired by link (apps/web/tls.ts).
+      HTTPS_PORT: 3443
     ports:
-      - "3000:3000"
+      # Plain HTTP stays on the server (Traefik and SSH tunnels); browsers and phones use 3443.
+      - "127.0.0.1:3000:3000"
+      - "3443:3443"
     volumes:
       - app-data:/app/data
     restart: unless-stopped
