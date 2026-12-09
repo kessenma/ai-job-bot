@@ -12,6 +12,14 @@ const SITES = [
   { id: 'google', label: 'Google' },
 ]
 const COUNTS = [15, 30, 50]
+// JobSpy country names. Without one the server searched the US.
+const COUNTRIES = [
+  { id: 'germany', label: 'Germany' },
+  { id: 'austria', label: 'Austria' },
+  { id: 'switzerland', label: 'Switzerland' },
+  { id: 'netherlands', label: 'Netherlands' },
+  { id: 'usa', label: 'USA' },
+]
 
 function salary(result: JobSpyResult): string | null {
   if (result.salaryMin == null && result.salaryMax == null) return null
@@ -87,6 +95,7 @@ export function SearchScreen() {
   const [term, setTerm] = useState('')
   const [location, setLocation] = useState('')
   const [sites, setSites] = useState<string[]>(['indeed', 'linkedin'])
+  const [country, setCountry] = useState('germany')
   const [remote, setRemote] = useState(false)
   const [count, setCount] = useState(15)
   const [searching, setSearching] = useState(false)
@@ -113,6 +122,7 @@ export function SearchScreen() {
         location: location.trim() || undefined,
         isRemote: remote,
         resultsWanted: count,
+        country,
       })
       setResults(found.results)
     } catch (error) {
@@ -127,6 +137,14 @@ export function SearchScreen() {
       <Card title="Search job boards">
         <Field label="Job title or keywords" placeholder="React Native developer" onChange={setTerm} />
         <Field label="Location (optional)" placeholder="Berlin" onChange={setLocation} />
+        <Text color={theme.textMuted} fontSize={13}>
+          Country
+        </Text>
+        <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {COUNTRIES.map(option => (
+            <Chip key={option.id} label={option.label} active={country === option.id} onPress={() => setCountry(option.id)} />
+          ))}
+        </View>
         <Text color={theme.textMuted} fontSize={13}>
           Sites
         </Text>

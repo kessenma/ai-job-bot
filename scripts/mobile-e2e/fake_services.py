@@ -36,7 +36,7 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     'title': f'{term.title()} Engineer {i}',
                     'company': f'Fake Co {i}',
-                    'location': 'Berlin, Germany',
+                    'location': f"Berlin ({body.get('country', 'no country')})",
                     'jobUrl': f'https://jobs.example.com/{i}',
                     'site': (body.get('sites') or ['indeed'])[0],
                     'datePosted': '2026-12-08',

@@ -180,6 +180,7 @@ export function MultiboardScanner() {
           jobUrl: result.jobUrl,
           location: result.location,
           site: result.site,
+          description: result.description,
         },
       })
       setAddedUrls((prev) => new Set([...prev, result.jobUrl]))
