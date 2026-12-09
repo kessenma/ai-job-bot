@@ -9,25 +9,25 @@ import {
   handleAuthCallback,
 } from './gmail.server.ts'
 import { saveScannedEmails, loadSavedEmails, getSavedEmailCount } from './emails.server.ts'
-import { isSessionValid, verifyPassword, createSession, destroySession } from './auth.server.ts'
+import { getRequestSession, verifyPassword, startWebSession, endWebSession } from './auth.server.ts'
 import type { ScanResult, EmailClassification } from './gmail.server.ts'
 
-export const getAuthState = createServerFn({ method: 'GET' }).handler(() => {
-  return { authenticated: isSessionValid() }
+export const getAuthState = createServerFn({ method: 'GET' }).handler(async () => {
+  return { authenticated: (await getRequestSession()) !== null }
 })
 
 export const loginWithPassword = createServerFn({ method: 'POST' })
   .inputValidator((data: { password: string }) => data)
-  .handler(({ data }) => {
+  .handler(async ({ data }) => {
     if (!verifyPassword(data.password)) {
       return { success: false as const, error: 'Invalid password' }
     }
-    createSession()
+    await startWebSession()
     return { success: true as const, error: null }
   })
 
-export const logoutSession = createServerFn({ method: 'POST' }).handler(() => {
-  destroySession()
+export const logoutSession = createServerFn({ method: 'POST' }).handler(async () => {
+  await endWebSession()
   return { success: true }
 })
 

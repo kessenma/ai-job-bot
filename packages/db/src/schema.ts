@@ -274,3 +274,14 @@ export const jobPreferences = sqliteTable('job_preferences', {
   minSuitabilityScore: integer('min_suitability_score').default(5), // 1-10, auto-apply threshold
   updatedAt: text('updated_at').notNull().$defaultFn(() => new Date().toISOString()),
 })
+
+// Signed-in browsers and phones. Only a SHA-256 hash of each token is stored.
+export const authSessions = sqliteTable('auth_sessions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  tokenHash: text('token_hash').notNull().unique(),
+  kind: text('kind').notNull(), // 'web' | 'device'
+  name: text('name'), // device name shown in settings
+  createdAt: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+  lastUsedAt: text('last_used_at'),
+  expiresAt: text('expires_at'), // null = until revoked
+})
