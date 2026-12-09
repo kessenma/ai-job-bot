@@ -53,6 +53,8 @@ export const MOBILE_TASKS: Record<string, AnyServerFn> = {
   searchMultiBoard,
   queueDryRun,
   submitApproved,
+  importFromSheet,
+  switchLlmModel,
 }
 
 export function json(body: unknown, status = 200): Response {
