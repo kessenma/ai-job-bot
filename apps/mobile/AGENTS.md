@@ -20,5 +20,6 @@ When NitroUI seems to be missing a feature, prop, or API, start with [nitro-ui-m
 - Pass `loading` to `Screen` instead of returning a spinner first. A ScrollView that mounts after the screen appears misses the navigation bar inset.
 - Non-scrolling screens inside a stack pad their header by `useSafeAreaInsets().top`, which already includes the navigation bar.
 - Dev server port is 8096 (`NITRO_DEV_SERVER_URL`, set in the scripts). Launch a simulator build with `-NitroUIDevServerURL http://localhost:8096`.
+- `Info.plist` has `NSAllowsArbitraryLoads` (and must not also have `NSAllowsLocalNetworking`, which would cancel it): iOS rejects self-signed certificates before `Modules/PinnedFetch` can check the pin. See `docs/mobile-pairing.md`.
 - Simulator builds are unsigned, so SecureStore falls back to UserDefaults there. Device builds use the Keychain.
 - Tests: `bunx nitro-ui test --platform ios --device <UDID>` runs `src/**/*.harness.ts` in the app against a local web dev server (see `docs/mobile-app-testing.md`).

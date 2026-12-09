@@ -42,4 +42,11 @@ Servers with a real domain and certificate can still use password sign-in.
   is fine. Anyone who uses it first gets a device token; revoke unknown phones in Settings.
 - **Google sign-in** (Sheets, Gmail) still needs a domain: Google doesn't accept IP addresses as
   OAuth redirect URLs.
+- **iOS App Transport Security** checks every HTTPS certificate against the system trust store
+  before the app sees it, and its exceptions can't name IP addresses. So `Info.plist` sets
+  `NSAllowsArbitraryLoads`, and PinnedFetch makes the trust decision itself. Without it, pairing
+  works on `localhost` but fails on a public IP with "A TLS error caused the secure connection to
+  fail" (-9802). `NSAllowsLocalNetworking` must not be set next to it: iOS then ignores
+  `NSAllowsArbitraryLoads`. Plain `http://` to a remote server is therefore possible, and the
+  Connect screen warns before sending a password that way.
 - Port 3000 (plain HTTP) is bound to `127.0.0.1` in compose, for Traefik and SSH tunnels only.
