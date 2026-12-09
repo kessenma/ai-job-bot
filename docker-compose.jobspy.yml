@@ -4,7 +4,7 @@ services:
       context: ./apps/jobspy
       dockerfile: Dockerfile
     ports:
-      - "8085:8085"
+      - "127.0.0.1:8085:8085"
     environment:
       PORT: 8085
     restart: on-failure:3
