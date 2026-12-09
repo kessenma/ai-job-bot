@@ -6,15 +6,18 @@ import gear from './assets/icons/gear-six.svg'
 import table from './assets/icons/table.svg'
 import { JobsScreen } from './screens/JobsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
+import { EmailScanScreen } from './screens/EmailScanScreen'
 import { SheetsScreen } from './screens/SheetsScreen'
 
 type Tabs = { JobsTab: undefined; SheetsTab: undefined; EmailTab: undefined; SettingsTab: undefined }
 type JobsStack = { Jobs: undefined }
 type SheetsStack = { Sheets: undefined }
+type EmailStack = { EmailScan: undefined }
 
 const Tab = createBottomTabNavigator<Tabs>()
 const JobsStackNav = createStackNavigator<JobsStack>()
 const SheetsStackNav = createStackNavigator<SheetsStack>()
+const EmailStackNav = createStackNavigator<EmailStack>()
 
 function JobsTab() {
   return (
@@ -32,7 +35,11 @@ function SheetsTab() {
   )
 }
 function EmailTab() {
-  return <PlaceholderScreen name="Email scan" />
+  return (
+    <EmailStackNav.Navigator>
+      <EmailStackNav.Screen name="EmailScan" component={EmailScanScreen} options={{ title: 'Email Scanner' }} />
+    </EmailStackNav.Navigator>
+  )
 }
 function SettingsTab() {
   return <PlaceholderScreen name="Settings" />
