@@ -1,5 +1,6 @@
 import { PinnedFetch } from 'app-pinnedfetch'
 import { clearToken, saveSession, type PairingLink, type Session } from '../lib/session'
+import { errorMessage } from '../ui/alert'
 
 /**
  * Talks to the web app's mobile API:
@@ -112,7 +113,12 @@ async function getToken(target: { serverUrl: string; pin?: string }, path: strin
   try {
     res = await send(target, 'POST', path, body)
   } catch (error) {
-    throw new Error(`Could not reach ${target.serverUrl}. ${error instanceof Error ? error.message : ''}`.trim())
+    const reason = errorMessage(error)
+    // A server with only an IP address has a self-signed certificate, which normal sign-in rejects.
+    const hint = !target.pin && /certificate|secure connection|TLS|SSL/i.test(reason)
+      ? ' This server needs a pairing link instead of a password.'
+      : ''
+    throw new Error(`Could not reach ${target.serverUrl}. ${reason}${hint}`.trim())
   }
   const json = readJson(res.text) as { token?: string; error?: string } | null
   if (!res.ok || !json?.token) throw new Error(json?.error || `HTTP ${res.status}`)

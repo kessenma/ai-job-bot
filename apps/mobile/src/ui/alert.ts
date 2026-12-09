@@ -21,8 +21,13 @@ export async function confirm(
   return index === 1
 }
 
+/**
+ * A readable message for an error. Native network errors arrive as the whole NSError description
+ * ("Error Domain=NSURLErrorDomain Code=-1003 "A server …" UserInfo={…}"); keep the quoted sentence.
+ */
 export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
+  const message = error instanceof Error ? error.message : String(error)
+  return message.replace(/Error Domain=\S+ Code=-?\d+ "([^"]*)"[\s\S]*$/, '$1').trim()
 }
 
 /** Native one-line text prompt. Resolves undefined when cancelled. */

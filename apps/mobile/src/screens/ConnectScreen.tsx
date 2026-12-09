@@ -27,6 +27,10 @@ export function ConnectScreen({ onSignedIn }: { onSignedIn: (session: Session) =
       confirmText: 'Pair',
     })
     if (value === undefined || !value.trim()) return
+    await pairWith(value)
+  }
+
+  async function pairWith(value: string) {
     const link = parsePairingLink(value)
     if (!link) {
       await alert('Not a pairing link', 'Pairing links start with jobbot://pair. Make a new one and copy all of it.')
@@ -49,7 +53,13 @@ export function ConnectScreen({ onSignedIn }: { onSignedIn: (session: Session) =
       defaultValue: serverUrl,
       keyboard: 'url',
     })
-    if (value !== undefined && value.trim()) setServerUrl(normalizeServerUrl(value))
+    if (value === undefined || !value.trim()) return
+    // A pairing link pasted here is what people reach for first; pair with it instead.
+    if (/^jobbot:/i.test(value.trim())) {
+      await pairWith(value)
+      return
+    }
+    setServerUrl(normalizeServerUrl(value))
   }
 
   async function connect() {
