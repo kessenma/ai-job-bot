@@ -16,6 +16,8 @@ import { Route as AutoApplyRouteImport } from './routes/auto-apply'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
+import { Route as ApiMobileSessionRouteImport } from './routes/api.mobile.session'
+import { Route as ApiMobileFnNameRouteImport } from './routes/api.mobile.fn.$name'
 
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
@@ -52,6 +54,16 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobileSessionRoute = ApiMobileSessionRouteImport.update({
+  id: '/api/mobile/session',
+  path: '/api/mobile/session',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMobileFnNameRoute = ApiMobileFnNameRouteImport.update({
+  id: '/api/mobile/fn/$name',
+  path: '/api/mobile/fn/$name',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +73,8 @@ export interface FileRoutesByFullPath {
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/api/mobile/session': typeof ApiMobileSessionRoute
+  '/api/mobile/fn/$name': typeof ApiMobileFnNameRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +84,8 @@ export interface FileRoutesByTo {
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/api/mobile/session': typeof ApiMobileSessionRoute
+  '/api/mobile/fn/$name': typeof ApiMobileFnNameRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +96,8 @@ export interface FileRoutesById {
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/api/mobile/session': typeof ApiMobileSessionRoute
+  '/api/mobile/fn/$name': typeof ApiMobileFnNameRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +109,8 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
+    | '/api/mobile/session'
+    | '/api/mobile/fn/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +120,8 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
+    | '/api/mobile/session'
+    | '/api/mobile/fn/$name'
   id:
     | '__root__'
     | '/'
@@ -109,6 +131,8 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
+    | '/api/mobile/session'
+    | '/api/mobile/fn/$name'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -119,6 +143,8 @@ export interface RootRouteChildren {
   PipelineRoute: typeof PipelineRoute
   SettingsRoute: typeof SettingsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  ApiMobileSessionRoute: typeof ApiMobileSessionRoute
+  ApiMobileFnNameRoute: typeof ApiMobileFnNameRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -172,6 +198,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mobile/session': {
+      id: '/api/mobile/session'
+      path: '/api/mobile/session'
+      fullPath: '/api/mobile/session'
+      preLoaderRoute: typeof ApiMobileSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mobile/fn/$name': {
+      id: '/api/mobile/fn/$name'
+      path: '/api/mobile/fn/$name'
+      fullPath: '/api/mobile/fn/$name'
+      preLoaderRoute: typeof ApiMobileFnNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -183,16 +223,19 @@ const rootRouteChildren: RootRouteChildren = {
   PipelineRoute: PipelineRoute,
   SettingsRoute: SettingsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  ApiMobileSessionRoute: ApiMobileSessionRoute,
+  ApiMobileFnNameRoute: ApiMobileFnNameRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }
