@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+**/node_modules/
 .pnpm-store/
 
 # Build output
@@ -53,3 +54,6 @@ coverage/
 
 # Duplicate assets
 apps/web/assets/
+
+# Phone app (built on a Mac, not in Docker)
+apps/mobile/

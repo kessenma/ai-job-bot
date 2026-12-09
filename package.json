@@ -11,7 +11,9 @@
     "docker:down": "node scripts/docker-dev.mjs --down",
     "clear-db": "node scripts/clear-db.mjs",
     "migrate:check": "node scripts/migrate-check.mjs",
-    "build-check": "pnpm --filter web check-types && pnpm --filter @job-app-bot/playwright check-types && pnpm --filter llm check-types"
+    "build-check": "pnpm --filter web check-types && pnpm --filter @job-app-bot/playwright check-types && pnpm --filter llm check-types",
+    "mobile": "cd apps/mobile && bun run start",
+    "mobile:ios": "cd apps/mobile && bun run ios"
   },
   "trustedDependencies": [
     "esbuild",
@@ -26,9 +28,7 @@
   "workspaces": [
     "apps/web",
     "apps/llm",
-    "apps/server",
     "apps/playwright",
-    "apps/react-native",
     "packages/*"
   ],
   "dependencies": {
