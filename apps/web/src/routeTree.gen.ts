@@ -17,6 +17,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as ApiMobileSessionRouteImport } from './routes/api.mobile.session'
+import { Route as ApiMobilePairRouteImport } from './routes/api.mobile.pair'
 import { Route as ApiMobileTaskNameRouteImport } from './routes/api.mobile.task.$name'
 import { Route as ApiMobileFnNameRouteImport } from './routes/api.mobile.fn.$name'
 
@@ -60,6 +61,11 @@ const ApiMobileSessionRoute = ApiMobileSessionRouteImport.update({
   path: '/api/mobile/session',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMobilePairRoute = ApiMobilePairRouteImport.update({
+  id: '/api/mobile/pair',
+  path: '/api/mobile/pair',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMobileTaskNameRoute = ApiMobileTaskNameRouteImport.update({
   id: '/api/mobile/task/$name',
   path: '/api/mobile/task/$name',
@@ -79,6 +85,7 @@ export interface FileRoutesByFullPath {
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/api/mobile/pair': typeof ApiMobilePairRoute
   '/api/mobile/session': typeof ApiMobileSessionRoute
   '/api/mobile/fn/$name': typeof ApiMobileFnNameRoute
   '/api/mobile/task/$name': typeof ApiMobileTaskNameRoute
@@ -91,6 +98,7 @@ export interface FileRoutesByTo {
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/api/mobile/pair': typeof ApiMobilePairRoute
   '/api/mobile/session': typeof ApiMobileSessionRoute
   '/api/mobile/fn/$name': typeof ApiMobileFnNameRoute
   '/api/mobile/task/$name': typeof ApiMobileTaskNameRoute
@@ -104,6 +112,7 @@ export interface FileRoutesById {
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
+  '/api/mobile/pair': typeof ApiMobilePairRoute
   '/api/mobile/session': typeof ApiMobileSessionRoute
   '/api/mobile/fn/$name': typeof ApiMobileFnNameRoute
   '/api/mobile/task/$name': typeof ApiMobileTaskNameRoute
@@ -118,6 +127,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
+    | '/api/mobile/pair'
     | '/api/mobile/session'
     | '/api/mobile/fn/$name'
     | '/api/mobile/task/$name'
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
+    | '/api/mobile/pair'
     | '/api/mobile/session'
     | '/api/mobile/fn/$name'
     | '/api/mobile/task/$name'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
+    | '/api/mobile/pair'
     | '/api/mobile/session'
     | '/api/mobile/fn/$name'
     | '/api/mobile/task/$name'
@@ -155,6 +167,7 @@ export interface RootRouteChildren {
   PipelineRoute: typeof PipelineRoute
   SettingsRoute: typeof SettingsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
+  ApiMobilePairRoute: typeof ApiMobilePairRoute
   ApiMobileSessionRoute: typeof ApiMobileSessionRoute
   ApiMobileFnNameRoute: typeof ApiMobileFnNameRoute
   ApiMobileTaskNameRoute: typeof ApiMobileTaskNameRoute
@@ -218,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMobileSessionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/mobile/pair': {
+      id: '/api/mobile/pair'
+      path: '/api/mobile/pair'
+      fullPath: '/api/mobile/pair'
+      preLoaderRoute: typeof ApiMobilePairRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/mobile/task/$name': {
       id: '/api/mobile/task/$name'
       path: '/api/mobile/task/$name'
@@ -243,6 +263,7 @@ const rootRouteChildren: RootRouteChildren = {
   PipelineRoute: PipelineRoute,
   SettingsRoute: SettingsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
+  ApiMobilePairRoute: ApiMobilePairRoute,
   ApiMobileSessionRoute: ApiMobileSessionRoute,
   ApiMobileFnNameRoute: ApiMobileFnNameRoute,
   ApiMobileTaskNameRoute: ApiMobileTaskNameRoute,

@@ -1,5 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { getCookie, getRequestHeader, setCookie, deleteCookie } from '@tanstack/react-start/server'
+import { getCookie, getRequestHeader, getRequestUrl, setCookie, deleteCookie } from '@tanstack/react-start/server'
 import { and, eq, lt, isNotNull } from 'drizzle-orm'
 import { db, schema } from '@job-app-bot/db'
 
@@ -15,6 +15,9 @@ export const SESSION_COOKIE = 'jab_session'
 const WEB_SESSION_DAYS = 30
 
 export type SessionKind = 'web' | 'device'
+/** Stored in the same table: a one-time code from a pairing link, traded for a device token. */
+type RowKind = SessionKind | 'pairing'
+const PAIRING_MINUTES = 15
 
 export interface SessionInfo {
   id: number
@@ -41,10 +44,11 @@ export function hashToken(token: string): string {
 }
 
 /** Creates a session and returns its raw token. Only the hash is stored. */
-export async function createSessionToken(kind: SessionKind, name: string | null, now = new Date()): Promise<string> {
+export async function createSessionToken(kind: RowKind, name: string | null, now = new Date()): Promise<string> {
   const token = randomBytes(32).toString('base64url')
-  const expiresAt =
-    kind === 'web' ? new Date(now.getTime() + WEB_SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString() : null
+  const lifetimeMs =
+    kind === 'web' ? WEB_SESSION_DAYS * 24 * 60 * 60 * 1000 : kind === 'pairing' ? PAIRING_MINUTES * 60 * 1000 : null
+  const expiresAt = lifetimeMs === null ? null : new Date(now.getTime() + lifetimeMs).toISOString()
   await db.insert(schema.authSessions).values({
     tokenHash: hashToken(token),
     kind,
@@ -65,7 +69,8 @@ export async function findSession(token: string | undefined | null, now = new Da
     .where(eq(schema.authSessions.tokenHash, hashToken(token)))
     .limit(1)
   const row = rows[0]
-  if (!row) return null
+  // Pairing codes are only good for /api/mobile/pair, never as a session.
+  if (!row || row.kind === 'pairing') return null
   if (row.expiresAt && new Date(row.expiresAt).getTime() <= now.getTime()) {
     await db.delete(schema.authSessions).where(eq(schema.authSessions.id, row.id))
     return null
@@ -85,6 +90,28 @@ export async function findSession(token: string | undefined | null, now = new Da
     createdAt: row.createdAt,
     lastUsedAt: row.lastUsedAt,
   }
+}
+
+/** A one-time pairing code, valid for 15 minutes. Its link goes to the phone; only the hash is kept. */
+export async function createPairingCode(now = new Date()): Promise<string> {
+  return createSessionToken('pairing', null, now)
+}
+
+/**
+ * Trades a pairing code for a device token. The code is deleted on first use, right or wrong
+ * device name, so a link works once.
+ */
+export async function redeemPairingCode(code: string, deviceName: string, now = new Date()): Promise<string | null> {
+  const rows = await db
+    .select()
+    .from(schema.authSessions)
+    .where(and(eq(schema.authSessions.tokenHash, hashToken(code)), eq(schema.authSessions.kind, 'pairing')))
+    .limit(1)
+  const row = rows[0]
+  if (!row) return null
+  await db.delete(schema.authSessions).where(eq(schema.authSessions.id, row.id))
+  if (row.expiresAt && new Date(row.expiresAt).getTime() <= now.getTime()) return null
+  return createSessionToken('device', deviceName, now)
 }
 
 export async function deleteSessionToken(token: string | undefined | null): Promise<void> {
@@ -135,10 +162,11 @@ export async function getRequestSession(): Promise<SessionInfo | null> {
 export async function startWebSession(): Promise<void> {
   const token = await createSessionToken('web', null)
   const forwardedProto = getRequestHeader('x-forwarded-proto') ?? ''
+  const secure = forwardedProto.includes('https') || getRequestUrl().protocol === 'https:'
   setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: forwardedProto.includes('https'),
+    secure,
     path: '/',
     maxAge: WEB_SESSION_DAYS * 24 * 60 * 60,
   })

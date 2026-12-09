@@ -7,6 +7,7 @@
 - Mobile API end to end (`scripts/mobile-e2e/`): device tokens, the allowlist, background tasks, search → add → dry run → approve → submit against fake JobSpy and Playwright services.
 - Production Docker image of the web app: all 139 server functions refuse callers who aren't signed in, except the three sign-in functions (`prod_guard_check.py`).
 - Signed App Store build: archive and export with the API key give a `.ipa` signed for App Store Connect (`apps/mobile/scripts/testflight.sh --no-upload`).
+- Pairing link over pinned HTTPS (`scripts/mobile-e2e/e2e_pairing.py`, 9 checks): wrong pin refused, one-time code, code isn't a session, pin survives a restart. Simulator: paired against a local HTTPS image; a wrong pin shows "certificate doesn't match".
 - Android: debug build compiles. **Not run on an emulator or phone yet.**
 
 ## Not checked yet
@@ -33,6 +34,14 @@ python3 scripts/mobile-e2e/e2e_mobile_api.py         # sign-in, guard, allowlist
 python3 scripts/mobile-e2e/e2e_tasks.py              # search -> apply flow (needs an apply profile saved in the web app)
 ```
 
+Pairing over pinned HTTPS (production image with HTTPS_PORT):
+
+```sh
+docker run -d --name ajb-web-check -p 127.0.0.1:3020:3000 -p 3443:3443 \
+  -e APP_PASSWORD=test-pass-123 -e DATA_DIR=/app/data -e HTTPS_PORT=3443 -e PUBLIC_HOST=127.0.0.1 ajb-web-check
+python3 scripts/mobile-e2e/e2e_pairing.py
+```
+
 Server-function guard on a production image:
 
 ```sh
@@ -50,7 +59,7 @@ bunx nitro-ui test --platform ios --device <simulator UDID>
 
 ## Checklist for a TestFlight build
 
-1. Sign in with the production `https://` address and the app password.
+1. Paste a pairing link (Settings → Signed-in phones → Pair a phone, or `docker exec <web> bun apps/web/pair.ts <ip>`). Settings → Server should say "Paired (pinned certificate)".
 2. Jobs: list loads, filters work, a job opens, "Open posting" opens Safari.
 3. Search: a search finishes and "Add" puts the job in Jobs.
 4. Job → "Dry run application": finishes and shows up in Apply with screenshots.

@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "pinnedfetch"
+  ],
+  "apple": {
+    "moduleName": "PinnedFetch"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "pinnedfetch"
+    ],
+    "cxxLibName": "PinnedFetch"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
