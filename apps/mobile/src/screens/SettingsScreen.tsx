@@ -172,11 +172,12 @@ export function SettingsScreen({ onOpenEmailScan }: { onOpenEmailScan?: () => vo
 
       <Card title="Server">
         <Row label="Address" value={getSession()?.serverUrl ?? 'Not signed in'} />
+        <Row label="Connection" value={getSession()?.pin ? 'Paired (pinned certificate)' : 'Password sign-in'} />
         <Button
           title="Sign out"
           variant="secondary"
           onPress={async () => {
-            const ok = await confirm('Sign out?', 'You will need the password to sign in again.', 'Sign out', true)
+            const ok = await confirm('Sign out?', 'You will need a new pairing link or the password to sign in again.', 'Sign out', true)
             if (ok) await signOut()
           }}
         />

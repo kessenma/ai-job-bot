@@ -1,8 +1,10 @@
-import { clearToken, saveSession, type Session } from '../lib/session'
+import { PinnedFetch } from 'app-pinnedfetch'
+import { clearToken, saveSession, type PairingLink, type Session } from '../lib/session'
 
 /**
  * Talks to the web app's mobile API:
  * - POST /api/mobile/session         sign in with the app password, get a device token
+ * - POST /api/mobile/pair            trade a one-time pairing code for a device token
  * - POST /api/mobile/fn/<name>       call an allowlisted server function
  * - POST /api/mobile/task/<name>     start slow work; GET /api/mobile/task/<id> to poll it
  */
@@ -37,8 +39,42 @@ function signedOut() {
   for (const listener of signedOutListeners) listener()
 }
 
-async function readJson(res: { json: () => Promise<unknown>; text: () => Promise<string> }): Promise<unknown> {
-  const text = await res.text()
+const pinned = new PinnedFetch()
+
+interface RawResponse {
+  status: number
+  ok: boolean
+  text: string
+}
+
+/**
+ * One HTTP request. Paired servers (with a pin) go through PinnedFetch, which only talks to the
+ * server whose certificate matches; others use the system's normal HTTPS checks.
+ */
+async function send(
+  target: { serverUrl: string; pin?: string },
+  method: 'GET' | 'POST' | 'DELETE',
+  path: string,
+  body?: unknown,
+  token?: string,
+): Promise<RawResponse> {
+  const url = `${target.serverUrl}${path}`
+  const json = body === undefined ? '' : JSON.stringify(body)
+  if (target.pin) {
+    const res = await pinned.request({ url, method, body: json, token: token ?? '', pin: target.pin, timeoutSeconds: 30 })
+    return { status: res.status, ok: res.status >= 200 && res.status < 300, text: res.body }
+  }
+  const res = await fetch(url, {
+    method,
+    headers: token
+      ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+      : { 'Content-Type': 'application/json' },
+    body: json || undefined,
+  })
+  return { status: res.status, ok: res.ok, text: await res.text() }
+}
+
+function readJson(text: string): unknown {
   if (!text) return null
   try {
     return JSON.parse(text)
@@ -49,34 +85,41 @@ async function readJson(res: { json: () => Promise<unknown>; text: () => Promise
 
 async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   if (!session) throw new NotSignedInError()
-  const res = await fetch(`${session.serverUrl}${path}`, {
-    method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  })
+  const res = await send(session, method, path, body, session.token)
   if (res.status === 401) {
     signedOut()
     throw new NotSignedInError()
   }
-  const json = (await readJson(res)) as { error?: string } | null
+  const json = readJson(res.text) as { error?: string } | null
   if (!res.ok) throw new Error(json?.error || `HTTP ${res.status}`)
   return json as T
 }
 
 export async function signIn(serverUrl: string, password: string, deviceName: string): Promise<Session> {
+  const token = await getToken({ serverUrl }, '/api/mobile/session', { password, deviceName })
+  return start({ serverUrl, token })
+}
+
+/** Pairs with a server from a pairing link: pinned HTTPS, no password needed. */
+export async function pair(link: PairingLink, deviceName: string): Promise<Session> {
+  const target = { serverUrl: link.serverUrl, pin: link.pin }
+  const token = await getToken(target, '/api/mobile/pair', { code: link.code, deviceName })
+  return start({ ...target, token })
+}
+
+async function getToken(target: { serverUrl: string; pin?: string }, path: string, body: unknown): Promise<string> {
   let res
   try {
-    res = await fetch(`${serverUrl}/api/mobile/session`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password, deviceName }),
-    })
+    res = await send(target, 'POST', path, body)
   } catch (error) {
-    throw new Error(`Could not reach ${serverUrl}. ${error instanceof Error ? error.message : ''}`.trim())
+    throw new Error(`Could not reach ${target.serverUrl}. ${error instanceof Error ? error.message : ''}`.trim())
   }
-  const json = (await readJson(res)) as { token?: string; error?: string } | null
+  const json = readJson(res.text) as { token?: string; error?: string } | null
   if (!res.ok || !json?.token) throw new Error(json?.error || `HTTP ${res.status}`)
-  const next = { serverUrl, token: json.token }
+  return json.token
+}
+
+function start(next: Session): Session {
   saveSession(next)
   session = next
   return next
