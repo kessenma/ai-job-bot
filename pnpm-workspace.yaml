@@ -1,3 +1,5 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  # NitroUI app is a standalone Bun project (own bun.lock, own Modules/ workspace)
+  - '!apps/mobile'

@@ -14,8 +14,6 @@ COPY bun.lock ./
 # Copy package.json for each workspace package
 COPY apps/web/package.json apps/web/package.json
 COPY apps/llm/package.json apps/llm/package.json
-COPY apps/server/package.json apps/server/package.json
-COPY apps/react-native/package.json apps/react-native/package.json
 COPY apps/playwright/package.json apps/playwright/package.json
 COPY packages/db/package.json packages/db/package.json
 COPY packages/shared/package.json packages/shared/package.json

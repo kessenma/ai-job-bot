@@ -1,10 +1,28 @@
-import { createHmac } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { getCookie, getRequestHeader, setCookie, deleteCookie } from '@tanstack/react-start/server'
+import { and, eq, lt, isNotNull } from 'drizzle-orm'
+import { db, schema } from '@job-app-bot/db'
 
-const DATA_DIR = process.env.DATA_DIR || resolve(process.cwd(), 'data')
-const SESSION_PATH = resolve(DATA_DIR, 'uploads', '.session-token')
-const SESSION_MAX_AGE = 7 * 24 * 60 * 60 * 1000 // 7 days
+/**
+ * App sign-in.
+ *
+ * Browsers get a random session token in an HttpOnly cookie. Phones get a device token they send
+ * as `Authorization: Bearer <token>`. Both are stored as SHA-256 hashes in `auth_sessions`, so
+ * every request is checked against its own token.
+ */
+
+export const SESSION_COOKIE = 'jab_session'
+const WEB_SESSION_DAYS = 30
+
+export type SessionKind = 'web' | 'device'
+
+export interface SessionInfo {
+  id: number
+  kind: SessionKind
+  name: string | null
+  createdAt: string
+  lastUsedAt: string | null
+}
 
 function getAppPassword(): string {
   const pw = process.env.APP_PASSWORD
@@ -13,32 +31,120 @@ function getAppPassword(): string {
 }
 
 export function verifyPassword(password: string): boolean {
-  return password === getAppPassword()
+  const expected = createHash('sha256').update(getAppPassword()).digest()
+  const given = createHash('sha256').update(String(password ?? '')).digest()
+  return timingSafeEqual(expected, given)
 }
 
-export function isSessionValid(): boolean {
-  try {
-    if (!existsSync(SESSION_PATH)) return false
-    const data = JSON.parse(readFileSync(SESSION_PATH, 'utf-8'))
-    const expected = createHmac('sha256', getAppPassword()).update('session').digest('hex')
-    if (data.token !== expected) return false
-    if (Date.now() - data.createdAt > SESSION_MAX_AGE) {
-      unlinkSync(SESSION_PATH)
-      return false
-    }
-    return true
-  } catch {
-    return false
+export function hashToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+/** Creates a session and returns its raw token. Only the hash is stored. */
+export async function createSessionToken(kind: SessionKind, name: string | null, now = new Date()): Promise<string> {
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt =
+    kind === 'web' ? new Date(now.getTime() + WEB_SESSION_DAYS * 24 * 60 * 60 * 1000).toISOString() : null
+  await db.insert(schema.authSessions).values({
+    tokenHash: hashToken(token),
+    kind,
+    name,
+    createdAt: now.toISOString(),
+    lastUsedAt: now.toISOString(),
+    expiresAt,
+  })
+  return token
+}
+
+/** Returns the session for a raw token, or null when it is unknown, revoked or expired. */
+export async function findSession(token: string | undefined | null, now = new Date()): Promise<SessionInfo | null> {
+  if (!token) return null
+  const rows = await db
+    .select()
+    .from(schema.authSessions)
+    .where(eq(schema.authSessions.tokenHash, hashToken(token)))
+    .limit(1)
+  const row = rows[0]
+  if (!row) return null
+  if (row.expiresAt && new Date(row.expiresAt).getTime() <= now.getTime()) {
+    await db.delete(schema.authSessions).where(eq(schema.authSessions.id, row.id))
+    return null
+  }
+  // Record use at most once a minute to keep writes down.
+  const last = row.lastUsedAt ? new Date(row.lastUsedAt).getTime() : 0
+  if (now.getTime() - last > 60_000) {
+    await db
+      .update(schema.authSessions)
+      .set({ lastUsedAt: now.toISOString() })
+      .where(eq(schema.authSessions.id, row.id))
+  }
+  return {
+    id: row.id,
+    kind: row.kind as SessionKind,
+    name: row.name,
+    createdAt: row.createdAt,
+    lastUsedAt: row.lastUsedAt,
   }
 }
 
-export function createSession(): void {
-  const token = createHmac('sha256', getAppPassword()).update('session').digest('hex')
-  writeFileSync(SESSION_PATH, JSON.stringify({ token, createdAt: Date.now() }))
+export async function deleteSessionToken(token: string | undefined | null): Promise<void> {
+  if (!token) return
+  await db.delete(schema.authSessions).where(eq(schema.authSessions.tokenHash, hashToken(token)))
 }
 
-export function destroySession(): void {
-  if (existsSync(SESSION_PATH)) {
-    unlinkSync(SESSION_PATH)
-  }
+export async function deleteExpiredSessions(now = new Date()): Promise<void> {
+  await db
+    .delete(schema.authSessions)
+    .where(and(isNotNull(schema.authSessions.expiresAt), lt(schema.authSessions.expiresAt, now.toISOString())))
+}
+
+export async function listDeviceSessions(): Promise<SessionInfo[]> {
+  const rows = await db.select().from(schema.authSessions).where(eq(schema.authSessions.kind, 'device'))
+  return rows.map((row) => ({
+    id: row.id,
+    kind: 'device' as const,
+    name: row.name,
+    createdAt: row.createdAt,
+    lastUsedAt: row.lastUsedAt,
+  }))
+}
+
+export async function revokeDeviceSession(id: number): Promise<void> {
+  await db
+    .delete(schema.authSessions)
+    .where(and(eq(schema.authSessions.id, id), eq(schema.authSessions.kind, 'device')))
+}
+
+// ---- Request helpers (only valid inside a request) ----
+
+export function bearerToken(header: string | undefined | null): string | null {
+  if (!header) return null
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim())
+  return match ? match[1].trim() : null
+}
+
+/** The token on the current request: the session cookie, or a bearer token from the app. */
+export function getRequestToken(): string | null {
+  return getCookie(SESSION_COOKIE) ?? bearerToken(getRequestHeader('authorization')) ?? null
+}
+
+export async function getRequestSession(): Promise<SessionInfo | null> {
+  return findSession(getRequestToken())
+}
+
+export async function startWebSession(): Promise<void> {
+  const token = await createSessionToken('web', null)
+  const forwardedProto = getRequestHeader('x-forwarded-proto') ?? ''
+  setCookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: forwardedProto.includes('https'),
+    path: '/',
+    maxAge: WEB_SESSION_DAYS * 24 * 60 * 60,
+  })
+}
+
+export async function endWebSession(): Promise<void> {
+  await deleteSessionToken(getCookie(SESSION_COOKIE))
+  deleteCookie(SESSION_COOKIE, { path: '/' })
 }

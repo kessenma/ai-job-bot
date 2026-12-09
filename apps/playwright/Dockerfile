@@ -35,6 +35,6 @@ EXPOSE 8084
 ENV PORT=8084
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:8084/health || exit 1
+    CMD bun -e "const r = await fetch('http://localhost:8084/health'); process.exit(r.ok ? 0 : 1)"
 
 CMD ["bun", "run", "src/server.ts"]

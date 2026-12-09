@@ -15,6 +15,7 @@ services:
       DATA_DIR: /app/data
       LLM_SERVICE_URL: http://llm:8083
       PLAYWRIGHT_SERVICE_URL: http://playwright:8084
+      JOBSPY_SERVICE_URL: http://jobspy:8085
     ports:
       - "3000:3000"
     volumes:

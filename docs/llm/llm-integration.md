@@ -17,11 +17,6 @@
 │                        │  └── 7B (4.9GB)          │   │
 │                        └──────────────────────────┘   │
 │                                                      │
-│  ┌─────────────────────────┐                         │
-│  │  Bun server (embedded)  │                         │
-│  │  apps/server :random    │──── proxies /api/llm/*  │
-│  │  (React Native backend) │     to llm:8083         │
-│  └─────────────────────────┘                         │
 └──────────────────────────────────────────────────────┘
 ```
 
@@ -39,8 +34,7 @@
 
 ### API Bridges (already wired up)
 - **Web app**: `apps/web/src/lib/llm.api.ts` — TanStack Start server functions (`getLlmStatus`, `getLlmModels`, `switchLlmModel`, `generateCoverLetter`)
-- **Bun server**: `apps/server/src/routes/llm.ts` — proxy routes at `/api/llm/*`
-- **RN client**: `apps/react-native/src/api/llm.ts` — typed API client with `ModelStatusInfo` interface
+- **Phone app**: `apps/mobile/src/api/llm.ts` — calls the web app's server functions through the mobile API (`apps/web/src/lib/mobile-api.server.ts`). The old `apps/server` and `apps/react-native` are gone.
 
 ### PDF Text Extraction
 - `apps/web/src/lib/uploads.server.ts` has `readCoverLetterTexts()` and `readResumeText()` using `pdf-parse`
@@ -108,7 +102,7 @@ COPY packages/shared packages/shared
 
 **No other Dockerfile changes needed** — the web app communicates with the LLM service via `LLM_SERVICE_URL` env var over the Docker network.
 
-### 3. React Native — Settings Screen (`apps/react-native/src/screens/SettingsScreen.tsx`)
+### 3. Phone app — Settings Screen (historical: was `apps/react-native`, now `apps/mobile/src/screens/SettingsScreen.tsx`)
 
 **Add an "AI Models" card** below the existing "Google API" and "App Info" cards.
 
@@ -156,7 +150,7 @@ export interface ModelStatusInfo {
 }
 ```
 
-### 4. React Native — Setup Wizard (`apps/react-native/src/screens/SetupWizardScreen.tsx`)
+### 4. React Native — Setup Wizard (historical: the setup wizard was dropped; Google setup is done in the web app)
 
 **Add a new step** after Google API setup (step 2) for model selection.
 
@@ -248,8 +242,6 @@ To run everything: `docker compose up -d`
 | `docker-compose.yml` | Orchestrates web + llm services |
 | `apps/web/src/lib/llm.api.ts` | TanStack Start server functions for web app |
 | `apps/web/src/lib/uploads.server.ts` | PDF text extraction (`readCoverLetterTexts`, `readResumeText`) |
-| `apps/server/src/routes/llm.ts` | Bun server proxy routes for React Native |
-| `apps/react-native/src/api/llm.ts` | RN typed API client |
+| `apps/mobile/src/api/llm.ts` | Phone app client (through the mobile API) |
 | `apps/web/src/routes/settings.tsx` | Web settings page (needs LLM section) |
-| `apps/react-native/src/screens/SettingsScreen.tsx` | RN settings (needs AI models card) |
-| `apps/react-native/src/screens/SetupWizardScreen.tsx` | RN setup wizard (needs model selection step) |
+| `apps/mobile/src/screens/SettingsScreen.tsx` | Phone settings (AI models card) |

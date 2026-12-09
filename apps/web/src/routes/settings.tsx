@@ -25,6 +25,7 @@ import { CoverLetterGenerator } from '#/components/settings/CoverLetterGenerator
 import { LlmManagement } from '#/components/settings/LlmManagement.tsx'
 import { ApplyErrorLog } from '#/components/settings/ApplyErrorLog.tsx'
 import { LogoutSection } from '#/components/settings/LogoutSection.tsx'
+import { DevicesSection } from '#/components/settings/DevicesSection.tsx'
 import { ExperienceProfileSection } from '#/components/settings/ExperienceProfileSection.tsx'
 import { CreditsSection } from '#/components/settings/CreditsSection.tsx'
 import { LlmSetupWizard } from '#/components/setup/LlmSetupWizard.tsx'
@@ -124,6 +125,7 @@ function Settings() {
       />
       <CoverLetterGenerator initialHistory={generatedCoverLetters} availableSamples={coverLetters} />
       <LlmManagement initialStatus={llmStatus} initialModels={llmModels} />
+      <DevicesSection />
       <LogoutSection />
       <CreditsSection />
     </main>
