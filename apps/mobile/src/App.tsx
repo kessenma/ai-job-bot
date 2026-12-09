@@ -6,12 +6,15 @@ import gear from './assets/icons/gear-six.svg'
 import table from './assets/icons/table.svg'
 import { JobsScreen } from './screens/JobsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
+import { SheetsScreen } from './screens/SheetsScreen'
 
 type Tabs = { JobsTab: undefined; SheetsTab: undefined; EmailTab: undefined; SettingsTab: undefined }
 type JobsStack = { Jobs: undefined }
+type SheetsStack = { Sheets: undefined }
 
 const Tab = createBottomTabNavigator<Tabs>()
 const JobsStackNav = createStackNavigator<JobsStack>()
+const SheetsStackNav = createStackNavigator<SheetsStack>()
 
 function JobsTab() {
   return (
@@ -22,7 +25,11 @@ function JobsTab() {
 }
 
 function SheetsTab() {
-  return <PlaceholderScreen name="Sheets" />
+  return (
+    <SheetsStackNav.Navigator>
+      <SheetsStackNav.Screen name="Sheets" component={SheetsScreen} options={{ title: 'Google Sheets' }} />
+    </SheetsStackNav.Navigator>
+  )
 }
 function EmailTab() {
   return <PlaceholderScreen name="Email scan" />
