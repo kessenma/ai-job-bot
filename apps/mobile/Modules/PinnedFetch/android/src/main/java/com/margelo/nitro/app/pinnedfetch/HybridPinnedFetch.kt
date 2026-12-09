@@ -31,6 +31,10 @@ class HybridPinnedFetch : HybridPinnedFetchSpec() {
     return promise
   }
 
+  companion object : HybridPinnedFetchSpec.Companion {
+    override fun constructor() = HybridPinnedFetch()
+  }
+
   private fun send(request: PinnedRequest): PinnedResponse {
     val url = URL(request.url)
     require(url.protocol == "https") { "Pinned requests need an https URL." }
