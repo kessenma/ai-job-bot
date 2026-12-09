@@ -1,4 +1,4 @@
-import { Dialogs, type DialogButton } from 'app-dialogs'
+import { Dialogs, type DialogButton, type DialogKeyboard } from 'app-dialogs'
 
 const dialogs = new Dialogs()
 
@@ -23,4 +23,20 @@ export async function confirm(
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
+}
+
+/** Native one-line text prompt. Resolves undefined when cancelled. */
+export function prompt(
+  title: string,
+  options: { message?: string; placeholder?: string; defaultValue?: string; secure?: boolean; keyboard?: DialogKeyboard; confirmText?: string } = {},
+): Promise<string | undefined> {
+  return dialogs.prompt({
+    title,
+    message: options.message ?? '',
+    placeholder: options.placeholder ?? '',
+    defaultValue: options.defaultValue ?? '',
+    secure: options.secure ?? false,
+    keyboard: options.keyboard ?? 'text',
+    confirmText: options.confirmText ?? 'OK',
+  })
 }

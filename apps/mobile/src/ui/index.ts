@@ -1,4 +1,4 @@
-export { alert, confirm, errorMessage } from './alert'
+export { alert, confirm, errorMessage, prompt } from './alert'
 export { Button } from './Button'
 export { Card } from './Card'
 export { Chip } from './Chip'
