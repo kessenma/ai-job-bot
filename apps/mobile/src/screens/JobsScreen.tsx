@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createListDataSource, List, Text, View, type ListRenderers } from 'nitro-ui-renderer'
+import { createListDataSource, List, Text, View, useSafeAreaInsets, type ListRenderers } from 'nitro-ui-renderer'
 import { getJobs } from '../api/jobs'
 import { ATS_DIFFICULTY, type ATSPlatform, type JobLead } from '../lib/shared'
 import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
@@ -71,12 +71,21 @@ function EmptyRow({ message }: { message: string }) {
   )
 }
 
+/** "Not Applied" must not count as applied, so negated statuses never match a filter. */
+function statusMatches(status: string | undefined, filter: string): boolean {
+  const value = (status || '').toLowerCase()
+  if (value.startsWith('not ')) return false
+  return value.includes(filter)
+}
+
 function jobKey(job: JobLead, index: number): string {
   return job.jobUrl || `${job.company}|${job.role}|${index}`
 }
 
 export function JobsScreen() {
   const theme = useTheme()
+  // Includes the navigation bar: this screen's header is not inside a scroll view.
+  const insets = useSafeAreaInsets()
   const [jobs, setJobs] = useState<JobLead[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -107,7 +116,7 @@ export function JobsScreen() {
     load()
   }, [load])
 
-  const filtered = jobs.filter(job => filter === 'all' || (job.applicationStatus || '').toLowerCase().includes(filter))
+  const filtered = jobs.filter(job => filter === 'all' || statusMatches(job.applicationStatus, filter))
 
   useEffect(() => {
     if (filtered.length === 0) {
@@ -130,11 +139,11 @@ export function JobsScreen() {
 
   if (loading) return <CenteredSpinner />
 
-  const applied = jobs.filter(job => job.applicationStatus?.toLowerCase().includes('applied')).length
+  const applied = jobs.filter(job => statusMatches(job.applicationStatus, 'applied')).length
 
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.background }}>
-      <View layout={{ flexDirection: 'row', padding: 16, gap: 12 }}>
+      <View layout={{ flexDirection: 'row', padding: 16, paddingTop: insets.top + 12, gap: 12 }}>
         <Stat label="Total" value={jobs.length} />
         <Stat label="Applied" value={applied} />
       </View>

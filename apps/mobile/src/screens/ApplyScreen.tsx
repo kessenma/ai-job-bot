@@ -12,7 +12,7 @@ import {
   type QueueItem,
   type QueueStatus,
 } from '../api/apply'
-import { Button, Card, CenteredSpinner, Pressable, Screen, alert, confirm, errorMessage, useTheme, type Theme } from '../ui'
+import { Button, Card, Pressable, Screen, alert, confirm, errorMessage, useTheme, type Theme } from '../ui'
 
 const ORDER: QueueStatus[] = ['pending', 'approved', 'failed', 'submitted', 'expired', 'rejected']
 const LABELS: Record<QueueStatus, string> = {
@@ -153,7 +153,7 @@ export function ApplyScreen() {
     load()
   }, [load])
 
-  if (items === null) return <CenteredSpinner />
+  if (items === null) return <Screen loading />
 
   const approved = items.filter(item => item.status === 'approved')
   const sorted = [...items].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
