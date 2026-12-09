@@ -7,17 +7,20 @@ import table from './assets/icons/table.svg'
 import { JobsScreen } from './screens/JobsScreen'
 import { PlaceholderScreen } from './screens/PlaceholderScreen'
 import { EmailScanScreen } from './screens/EmailScanScreen'
+import { SettingsScreen } from './screens/SettingsScreen'
 import { SheetsScreen } from './screens/SheetsScreen'
 
 type Tabs = { JobsTab: undefined; SheetsTab: undefined; EmailTab: undefined; SettingsTab: undefined }
 type JobsStack = { Jobs: undefined }
 type SheetsStack = { Sheets: undefined }
 type EmailStack = { EmailScan: undefined }
+type SettingsStack = { Settings: undefined }
 
 const Tab = createBottomTabNavigator<Tabs>()
 const JobsStackNav = createStackNavigator<JobsStack>()
 const SheetsStackNav = createStackNavigator<SheetsStack>()
 const EmailStackNav = createStackNavigator<EmailStack>()
+const SettingsStackNav = createStackNavigator<SettingsStack>()
 
 function JobsTab() {
   return (
@@ -42,7 +45,11 @@ function EmailTab() {
   )
 }
 function SettingsTab() {
-  return <PlaceholderScreen name="Settings" />
+  return (
+    <SettingsStackNav.Navigator>
+      <SettingsStackNav.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
+    </SettingsStackNav.Navigator>
+  )
 }
 
 export function App() {
