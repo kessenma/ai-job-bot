@@ -115,7 +115,7 @@ Separate from the app work. It can run any time.
 
 - [x] App icon, launch screen, privacy manifest, display name.
 - [x] Release build (`bun run ios --build-only --release`), signing with my team.
-- [ ] Upload with `asc` and add myself as an internal tester. Internal TestFlight needs no App Review. **Blocked on creating the app record (needs an Apple ID sign-in). Then run `apps/mobile/scripts/testflight.sh`.**
+- [x] Upload with `asc` and add myself as an internal tester. Internal TestFlight needs no App Review. App "Job Bot - Kessenma" (id 6845141368; "Job Bot" was taken), group `jobbot-internal` gets every build automatically. Next builds: `apps/mobile/scripts/testflight.sh`.
 
 **Done when:** the app installs from TestFlight on my phone and Phase 3's flow works there.
 
@@ -147,8 +147,8 @@ Separate from the app work. It can run any time.
 | 2 — Reach the server | done |
 | 3 — Search and apply | done |
 | 4 — Server capacity | compose limits fixed; measuring needs server access |
-| 5 — TestFlight | signed release .ipa builds; upload waits on the app record |
+| 5 — TestFlight | build 1.0.0 (1) on internal TestFlight |
 
-**Next task:** create the "Job Bot" app record in App Store Connect, deploy the web app, then run `apps/mobile/scripts/testflight.sh`.
+**Next task:** merge PR #1 so the server has the mobile API, then go through the TestFlight checklist in `docs/mobile-app-testing.md`.
 
 Testing notes: `docs/mobile-app-testing.md`.
