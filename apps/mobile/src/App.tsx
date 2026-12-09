@@ -1,65 +1,121 @@
+import { useEffect, useState, type ComponentProps } from 'react'
 import { Platform } from 'nitro-ui-core'
-import { createBottomTabNavigator, createStackNavigator, NavigationContainer } from 'nitro-ui-navigation'
+import {
+  createBottomTabNavigator,
+  createStackNavigator,
+  NavigationContainer,
+  useNavigation,
+  type StackNavigationProp,
+} from 'nitro-ui-navigation'
+import { onSignedOut, setSession } from './api/rpc'
 import briefcase from './assets/icons/briefcase.svg'
-import envelope from './assets/icons/envelope-simple.svg'
+import check from './assets/icons/check.svg'
 import gear from './assets/icons/gear-six.svg'
+import search from './assets/icons/magnifying-glass.svg'
 import table from './assets/icons/table.svg'
-import { JobsScreen } from './screens/JobsScreen'
+import type { JobLead } from './lib/shared'
+import { loadSession, type Session } from './lib/session'
+import { ApplyScreen } from './screens/ApplyScreen'
+import { ConnectScreen } from './screens/ConnectScreen'
 import { EmailScanScreen } from './screens/EmailScanScreen'
+import { JobDetailScreen } from './screens/JobDetailScreen'
+import { JobsScreen } from './screens/JobsScreen'
+import { SearchScreen } from './screens/SearchScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SheetsScreen } from './screens/SheetsScreen'
 
-type Tabs = { JobsTab: undefined; SheetsTab: undefined; EmailTab: undefined; SettingsTab: undefined }
-type JobsStack = { Jobs: undefined }
-type SheetsStack = { Sheets: undefined }
-type EmailStack = { EmailScan: undefined }
-type SettingsStack = { Settings: undefined }
+type Tabs = { JobsTab: undefined; SearchTab: undefined; ApplyTab: undefined; SheetsTab: undefined; SettingsTab: undefined }
+export type JobsStack = { Jobs: undefined; JobDetail: { job: JobLead } }
+type SettingsStack = { Settings: undefined; EmailScan: undefined }
 
 const Tab = createBottomTabNavigator<Tabs>()
-const JobsStackNav = createStackNavigator<JobsStack>()
-const SheetsStackNav = createStackNavigator<SheetsStack>()
-const EmailStackNav = createStackNavigator<EmailStack>()
-const SettingsStackNav = createStackNavigator<SettingsStack>()
+const JobsNav = createStackNavigator<JobsStack>()
+const SearchNav = createStackNavigator<{ Search: undefined }>()
+const ApplyNav = createStackNavigator<{ Apply: undefined }>()
+const SheetsNav = createStackNavigator<{ Sheets: undefined }>()
+const SettingsNav = createStackNavigator<SettingsStack>()
 
 function JobsTab() {
   return (
-    <JobsStackNav.Navigator>
-      <JobsStackNav.Screen name="Jobs" component={JobsScreen} options={{ title: 'Jobs' }} />
-    </JobsStackNav.Navigator>
+    <JobsNav.Navigator>
+      <JobsNav.Screen name="Jobs" component={JobsScreen} options={{ title: 'Jobs' }} />
+      <JobsNav.Screen name="JobDetail" component={JobDetailScreen} options={{ title: 'Job' }} />
+    </JobsNav.Navigator>
+  )
+}
+
+function SearchTab() {
+  return (
+    <SearchNav.Navigator>
+      <SearchNav.Screen name="Search" component={SearchScreen} options={{ title: 'Search' }} />
+    </SearchNav.Navigator>
+  )
+}
+
+function ApplyTab() {
+  return (
+    <ApplyNav.Navigator>
+      <ApplyNav.Screen name="Apply" component={ApplyScreen} options={{ title: 'Apply' }} />
+    </ApplyNav.Navigator>
   )
 }
 
 function SheetsTab() {
   return (
-    <SheetsStackNav.Navigator>
-      <SheetsStackNav.Screen name="Sheets" component={SheetsScreen} options={{ title: 'Google Sheets' }} />
-    </SheetsStackNav.Navigator>
+    <SheetsNav.Navigator>
+      <SheetsNav.Screen name="Sheets" component={SheetsScreen} options={{ title: 'Google Sheets' }} />
+    </SheetsNav.Navigator>
   )
 }
-function EmailTab() {
-  return (
-    <EmailStackNav.Navigator>
-      <EmailStackNav.Screen name="EmailScan" component={EmailScanScreen} options={{ title: 'Email Scanner' }} />
-    </EmailStackNav.Navigator>
-  )
+
+function SettingsHome() {
+  const navigation = useNavigation<StackNavigationProp<SettingsStack>>()
+  return <SettingsScreen onOpenEmailScan={() => navigation.push('EmailScan')} />
 }
+
 function SettingsTab() {
   return (
-    <SettingsStackNav.Navigator>
-      <SettingsStackNav.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
-    </SettingsStackNav.Navigator>
+    <SettingsNav.Navigator>
+      <SettingsNav.Screen name="Settings" component={SettingsHome} options={{ title: 'Settings' }} />
+      <SettingsNav.Screen name="EmailScan" component={EmailScanScreen} options={{ title: 'Email scan' }} />
+    </SettingsNav.Navigator>
+  )
+}
+
+type TabIcon = NonNullable<ComponentProps<typeof Tab.Screen>['options']> extends infer O
+  ? O extends { tabBarIcon?: infer I } ? I : never
+  : never
+
+const icon = (sfSymbol: string, android: typeof briefcase) =>
+  Platform.select({ ios: { sfSymbol }, android }) as TabIcon
+
+function MainTabs() {
+  return (
+    <Tab.Navigator>
+      <Tab.Screen name="JobsTab" component={JobsTab} options={{ title: 'Jobs', tabBarIcon: icon('briefcase', briefcase) }} />
+      <Tab.Screen name="SearchTab" component={SearchTab} options={{ title: 'Search', tabBarIcon: icon('magnifyingglass', search) }} />
+      <Tab.Screen name="ApplyTab" component={ApplyTab} options={{ title: 'Apply', tabBarIcon: icon('checkmark.circle', check) }} />
+      <Tab.Screen name="SheetsTab" component={SheetsTab} options={{ title: 'Sheets', tabBarIcon: icon('tablecells', table) }} />
+      <Tab.Screen name="SettingsTab" component={SettingsTab} options={{ title: 'Settings', tabBarIcon: icon('gearshape', gear) }} />
+    </Tab.Navigator>
   )
 }
 
 export function App() {
+  const [session, setSessionState] = useState<Session | null>(() => {
+    const saved = loadSession()
+    setSession(saved)
+    return saved
+  })
+
+  useEffect(() => onSignedOut(() => setSessionState(null)), [])
+
+  if (!session) {
+    return <ConnectScreen onSignedIn={next => setSessionState(next)} />
+  }
   return (
     <NavigationContainer>
-      <Tab.Navigator>
-        <Tab.Screen name="JobsTab" component={JobsTab} options={{ title: 'Jobs', tabBarIcon: Platform.select({ ios: { sfSymbol: 'briefcase' }, android: briefcase }) }} />
-        <Tab.Screen name="SheetsTab" component={SheetsTab} options={{ title: 'Sheets', tabBarIcon: Platform.select({ ios: { sfSymbol: 'tablecells' }, android: table }) }} />
-        <Tab.Screen name="EmailTab" component={EmailTab} options={{ title: 'Email', tabBarIcon: Platform.select({ ios: { sfSymbol: 'envelope' }, android: envelope }) }} />
-        <Tab.Screen name="SettingsTab" component={SettingsTab} options={{ title: 'Settings', tabBarIcon: Platform.select({ ios: { sfSymbol: 'gearshape' }, android: gear }) }} />
-      </Tab.Navigator>
+      <MainTabs />
     </NavigationContainer>
   )
 }

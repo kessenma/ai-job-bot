@@ -1,6 +1,6 @@
-import { api } from './client'
 import type { JobLead } from '../lib/shared'
+import { call } from './rpc'
 
-export async function getJobs(): Promise<JobLead[]> {
-  return api<JobLead[]>('/api/jobs')
+export function getJobs(): Promise<JobLead[]> {
+  return call<JobLead[]>('getJobs')
 }

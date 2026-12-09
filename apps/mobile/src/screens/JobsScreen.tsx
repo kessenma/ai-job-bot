@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { createListDataSource, List, Text, View, useSafeAreaInsets, type ListRenderers } from 'nitro-ui-renderer'
+import { createListDataSource, List, Text, View, type ListRenderers } from 'nitro-ui-renderer'
 import { getJobs } from '../api/jobs'
 import { ATS_DIFFICULTY, type ATSPlatform, type JobLead } from '../lib/shared'
-import { CenteredSpinner, Chip, errorMessage, useTheme, type Theme } from '../ui'
+import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
+import type { JobsStack } from '../App'
+import { CenteredSpinner, Chip, Pressable, errorMessage, useTheme, type Theme } from '../ui'
 
 const STATUS_FILTERS = ['all', 'ready', 'applied', 'follow-up', 'rejected'] as const
 
@@ -17,8 +19,13 @@ function difficultyColor(theme: Theme, platform: ATSPlatform): string {
 
 function JobRow({ job }: { job: JobLead }) {
   const theme = useTheme()
+  const navigation = useNavigation<StackNavigationProp<JobsStack>>()
   return (
-    <View layout={{ marginHorizontal: 16, marginBottom: 8, padding: 14, gap: 3 }} style={{ background: theme.card, cornerRadius: 8 }}>
+    <Pressable
+      onPress={() => navigation.push('JobDetail', { job })}
+      layout={{ marginHorizontal: 16, marginBottom: 8, padding: 14, gap: 3 }}
+      style={{ background: theme.card, cornerRadius: 8 }}
+    >
       <View layout={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View layout={{ flex: 1 }}>
           <Text color={theme.text} fontSize={16} fontWeight="semibold" numberOfLines={1} iosRenderer="core-text">
@@ -44,7 +51,7 @@ function JobRow({ job }: { job: JobLead }) {
           {job.applicationStatus}
         </Text>
       ) : null}
-    </View>
+    </Pressable>
   )
 }
 
@@ -70,7 +77,6 @@ function jobKey(job: JobLead, index: number): string {
 
 export function JobsScreen() {
   const theme = useTheme()
-  const insets = useSafeAreaInsets()
   const [jobs, setJobs] = useState<JobLead[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -128,7 +134,7 @@ export function JobsScreen() {
 
   return (
     <View layout={{ flex: 1 }} style={{ background: theme.background }}>
-      <View layout={{ flexDirection: 'row', padding: 16, paddingTop: insets.top + 16, gap: 12 }}>
+      <View layout={{ flexDirection: 'row', padding: 16, gap: 12 }}>
         <Stat label="Total" value={jobs.length} />
         <Stat label="Applied" value={applied} />
       </View>

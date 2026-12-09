@@ -1,4 +1,4 @@
-import { api } from './client'
+import { call, runTask } from './rpc'
 
 interface LlmHealthResponse {
   connected: boolean
@@ -31,50 +31,19 @@ interface SwitchModelResponse {
   status: 'downloading' | 'loading' | 'ready'
 }
 
-interface CoverLetterRequest {
-  company: string
-  role: string
-  job_description?: string
-  location?: string
-  candidate_name: string
-  cover_letter_samples?: string[]
-  resume_text?: string
-  temperature?: number
-  max_length?: number
+export function getLlmHealth(): Promise<LlmHealthResponse> {
+  return call<LlmHealthResponse>('getLlmStatus')
 }
 
-interface CoverLetterResponse {
-  cover_letter: string
-  model_info: Record<string, unknown>
-  usage: Record<string, number>
-  generation_time_s: number
+export function getLlmModels(): Promise<ModelsStatusResponse> {
+  return call<ModelsStatusResponse>('getLlmModels')
 }
 
-export async function getLlmHealth(): Promise<LlmHealthResponse> {
-  return api('/api/llm/health')
+/** Downloading and loading a model can take minutes, so it runs as a server task. */
+export function switchLlmModel(modelId: string): Promise<SwitchModelResponse> {
+  return runTask<SwitchModelResponse>('switchLlmModel', { modelId }, 5000)
 }
 
-export async function getLlmModels(): Promise<ModelsStatusResponse> {
-  return api('/api/llm/models/status')
-}
-
-export async function switchLlmModel(modelId: string): Promise<SwitchModelResponse> {
-  return api('/api/llm/switch-model', {
-    method: 'POST',
-    body: JSON.stringify({ modelId }),
-  })
-}
-
-export async function deleteLlmModel(modelId: string): Promise<{ ok: boolean; model_id: string; message: string }> {
-  return api('/api/llm/delete-model', {
-    method: 'POST',
-    body: JSON.stringify({ modelId }),
-  })
-}
-
-export async function generateCoverLetter(req: CoverLetterRequest): Promise<CoverLetterResponse> {
-  return api('/api/llm/generate-cover-letter', {
-    method: 'POST',
-    body: JSON.stringify(req),
-  })
+export function deleteLlmModel(modelId: string): Promise<{ ok: boolean; model_id: string; message: string }> {
+  return call('deleteLlmModel', { modelId })
 }

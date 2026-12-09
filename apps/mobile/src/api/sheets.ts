@@ -1,21 +1,19 @@
-import { api } from './client'
-import type { JobLead } from '../lib/shared'
+import { call, runTask } from './rpc'
 
-export async function getSheetsStatus(): Promise<{ configured: boolean; url: string | null }> {
-  return api('/api/sheets/status')
+export async function getSheetsStatus(): Promise<{ configured: boolean; authenticated: boolean; url: string | null }> {
+  const status = await call<{ configured: boolean; authenticated: boolean; sheetUrl: string | null }>('getSheetsStatus')
+  return { configured: status.configured, authenticated: status.authenticated, url: status.sheetUrl }
 }
 
 export async function setSheetsUrl(url: string): Promise<void> {
-  await api('/api/sheets/url', {
-    method: 'POST',
-    body: JSON.stringify({ url }),
-  })
+  await call('setSheetsUrl', { url })
 }
 
 export async function removeSheetsUrl(): Promise<void> {
-  await api('/api/sheets/url', { method: 'DELETE' })
+  await call('removeSheetsUrl')
 }
 
-export async function syncSheets(): Promise<JobLead[]> {
-  return api<JobLead[]>('/api/sheets/sync')
+/** Imports jobs from the connected sheet on the server. */
+export function syncSheets() {
+  return runTask<{ imported: number; skipped: number; updated: number }>('importFromSheet')
 }

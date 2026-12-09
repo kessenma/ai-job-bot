@@ -52,8 +52,8 @@ export function SheetsScreen() {
   async function handleSync() {
     setSyncing(true)
     try {
-      const jobs = await syncSheets()
-      alert('Synced', `Loaded ${jobs.length} jobs from Google Sheets.`)
+      const result = await syncSheets()
+      alert('Synced', `${result.imported} new, ${result.updated} updated, ${result.skipped} skipped.`)
     } catch (err) {
       alert('Sync failed', errorMessage(err))
     } finally {

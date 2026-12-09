@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Linking } from 'nitro-ui-core'
 import { Text, View } from 'nitro-ui-renderer'
-import { disconnectAuth, getAuthStatus } from '../api/auth'
-import { getConfigStatus } from '../api/config'
+import { disconnectGoogle, getGmailStatus } from '../api/gmail'
+import { getSession, signOut } from '../api/rpc'
 import { deleteLlmModel, getLlmHealth, getLlmModels, switchLlmModel, type ModelStatusInfo } from '../api/llm'
 import { Button, Card, Pressable, Screen, alert, confirm, errorMessage, useTheme, type Theme } from '../ui'
 
@@ -64,10 +64,9 @@ function statusColor(theme: Theme, model: ModelStatusInfo): string {
   return theme.textMuted
 }
 
-export function SettingsScreen() {
+export function SettingsScreen({ onOpenEmailScan }: { onOpenEmailScan?: () => void }) {
   const theme = useTheme()
   const [authStatus, setAuthStatus] = useState({ configured: false, authenticated: false })
-  const [configStatus, setConfigStatus] = useState({ googleConfigured: false, dataDir: '' })
   const [llmConnected, setLlmConnected] = useState(false)
   const [models, setModels] = useState<ModelStatusInfo[]>([])
   const [switching, setSwitching] = useState<string | null>(null)
@@ -91,14 +90,12 @@ export function SettingsScreen() {
 
   async function loadStatuses() {
     try {
-      const [auth, config, health, modelsRes] = await Promise.all([
-        getAuthStatus(),
-        getConfigStatus(),
+      const [gmail, health, modelsRes] = await Promise.all([
+        getGmailStatus(),
         getLlmHealth().catch(() => ({ connected: false })),
         getLlmModels().catch(() => ({ models: [], current_model: null })),
       ])
-      setAuthStatus(auth)
-      setConfigStatus(config)
+      setAuthStatus({ configured: gmail.configured, authenticated: gmail.authenticated })
       setLlmConnected(health.connected)
       setModels(modelsRes.models)
     } catch (err) {
@@ -133,7 +130,7 @@ export function SettingsScreen() {
 
   async function handleDisconnect() {
     try {
-      await disconnectAuth()
+      await disconnectGoogle()
       await loadStatuses()
       await alert('Disconnected', 'Google account disconnected.')
     } catch (err) {
@@ -147,8 +144,8 @@ export function SettingsScreen() {
         <View>
           <Row
             label="Credentials"
-            value={configStatus.googleConfigured ? 'Configured' : 'Not configured'}
-            color={configStatus.googleConfigured ? theme.success : theme.textMuted}
+            value={authStatus.configured ? 'Configured' : 'Not configured'}
+            color={authStatus.configured ? theme.success : theme.textMuted}
           />
           <Divider />
           <Row
@@ -166,8 +163,23 @@ export function SettingsScreen() {
         )}
       </Card>
 
-      <Card title="App info">
-        <Row label="Data directory" value={configStatus.dataDir || 'N/A'} />
+      <Card title="Email">
+        <Text color={theme.textMuted} fontSize={14}>
+          Check Gmail for replies from companies you applied to.
+        </Text>
+        <Button title="Scan email" variant="secondary" onPress={() => onOpenEmailScan?.()} />
+      </Card>
+
+      <Card title="Server">
+        <Row label="Address" value={getSession()?.serverUrl ?? 'Not signed in'} />
+        <Button
+          title="Sign out"
+          variant="secondary"
+          onPress={async () => {
+            const ok = await confirm('Sign out?', 'You will need the password to sign in again.', 'Sign out', true)
+            if (ok) await signOut()
+          }}
+        />
       </Card>
 
       <Card>
