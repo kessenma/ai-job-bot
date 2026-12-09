@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "nitro-ui-core": "0.4.0",
+    "nitro-ui-renderer": "0.4.0",
+    "nitro-ui-navigation": "0.4.0",
+    "nitro-ui-glass": "0.4.0",
+    "nitro-ui-cli": "0.4.0",
+    "react": "19.3.0",
+    "app-dialogs": "workspace:*",
+    "app-securestore": "workspace:*"
+  },
+  "workspaces": [
+    "Modules/*"
+  ],
+  "name": "@job-app-bot/mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "nitro-ui prepare",
+    "start": "NITRO_DEV_SERVER_URL=http://localhost:8096 nitro-ui start",
+    "ios": "NITRO_DEV_SERVER_URL=http://localhost:8096 nitro-ui ios",
+    "android": "NITRO_DEV_SERVER_URL=http://localhost:8096 nitro-ui android",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

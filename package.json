@@ -24,7 +24,11 @@
     ]
   },
   "workspaces": [
-    "apps/*",
+    "apps/web",
+    "apps/llm",
+    "apps/server",
+    "apps/playwright",
+    "apps/react-native",
     "packages/*"
   ],
   "dependencies": {
