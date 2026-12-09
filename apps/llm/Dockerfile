@@ -32,6 +32,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # Copy application code
 COPY *.py ./
+COPY providers ./providers
 
 # Models and cache directories will be mounted as volumes
 RUN mkdir -p /app/models /app/cache
