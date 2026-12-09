@@ -4,6 +4,11 @@ import { getJobs } from './jobs.api.ts'
 import { getSheetsStatus, importFromSheet, removeSheetsUrl, setSheetsUrl } from './sheets.api.ts'
 import { disconnectGmailAccount, getGmailStatus, getSavedEmails, scanOneCompany } from './gmail.api.ts'
 import { deleteLlmModel, getLlmModels, getLlmStatus, switchLlmModel } from './llm.api.ts'
+import { addJobBoardResultToTracker, searchMultiBoard } from './jobspy.api.ts'
+import { getApplicationQueue, markReviewed, queueDryRun, submitApproved } from './queue.api.ts'
+import { dismissError, getApplyErrors } from './error-log.api.ts'
+import { getJobPreferences } from './preferences.api.ts'
+import { createTask, getTask } from './mobile-tasks.server.ts'
 
 /**
  * Server functions the phone app may call through POST /api/mobile/fn/<name>.
@@ -29,6 +34,25 @@ export const MOBILE_FUNCTIONS: Record<string, AnyServerFn> = {
   switchLlmModel,
   deleteLlmModel,
   getSignedInDevices,
+  getJobPreferences,
+  addJobBoardResultToTracker,
+  markReviewed,
+  dismissError,
+  // Screenshots are large base64 images; the phone gets the list without them.
+  getApplicationQueue: async () =>
+    (await getApplicationQueue()).map(({ screenshotImage: _image, ...item }) => item),
+  getApplyErrors: async (options?: { data: { dismissed?: boolean } }) =>
+    (await getApplyErrors({ data: options?.data ?? {} })).map(({ screenshotImage: _image, ...item }) => item),
+}
+
+/**
+ * Slow work (searches, Playwright dry runs and submits) runs as a background task. The phone
+ * starts it with POST /api/mobile/task/<name> and polls GET /api/mobile/task/<id>.
+ */
+export const MOBILE_TASKS: Record<string, AnyServerFn> = {
+  searchMultiBoard,
+  queueDryRun,
+  submitApproved,
 }
 
 export function json(body: unknown, status = 200): Response {
@@ -65,4 +89,32 @@ export async function callMobileFunction(name: string, request: Request): Promis
     const message = error instanceof Error ? error.message : String(error)
     return json({ error: message }, 500)
   }
+}
+
+async function readData(request: Request): Promise<{ data?: unknown } | Response> {
+  const text = await request.text()
+  if (!text) return {}
+  try {
+    return JSON.parse(text)
+  } catch {
+    return json({ error: 'Body must be JSON' }, 400)
+  }
+}
+
+export async function startMobileTask(name: string, request: Request): Promise<Response> {
+  const denied = await requireMobileSession()
+  if (denied) return denied
+  const fn = Object.prototype.hasOwnProperty.call(MOBILE_TASKS, name) ? MOBILE_TASKS[name] : undefined
+  if (!fn) return json({ error: `Unknown task: ${name}` }, 404)
+  const body = await readData(request)
+  if (body instanceof Response) return body
+  const task = createTask(name, () => (body.data === undefined ? fn() : fn({ data: body.data })))
+  return json(task, 202)
+}
+
+export async function getMobileTask(id: string): Promise<Response> {
+  const denied = await requireMobileSession()
+  if (denied) return denied
+  const task = getTask(id)
+  return task ? json(task) : json({ error: 'Task not found (it may have expired)' }, 404)
 }
