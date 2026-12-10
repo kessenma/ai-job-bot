@@ -35,6 +35,18 @@ export async function loadJobs(): Promise<JobLead[]> {
     appliedAt: row.appliedAt,
     expiredAt: row.expiredAt,
     respondedAt: row.respondedAt,
+    companyId: row.companyId,
+    viaCompanyId: row.viaCompanyId,
+    contactId: row.contactId,
+    clientHint: row.clientHint,
+    salaryMin: row.salaryMin,
+    salaryMax: row.salaryMax,
+    salaryCurrency: row.salaryCurrency,
+    employmentType: row.employmentType as JobLead['employmentType'],
+    fixedTermMonths: row.fixedTermMonths,
+    homeOffice: row.homeOffice as JobLead['homeOffice'],
+    adLanguage: row.adLanguage as JobLead['adLanguage'],
+    sourceRef: row.sourceRef,
   }))
 }
 
