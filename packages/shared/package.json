@@ -7,6 +7,7 @@
     "./types": "./src/types.ts",
     "./ats-classifier": "./src/ats-classifier.ts",
     "./email-classifier": "./src/email-classifier.ts",
-    "./companies": "./src/companies.ts"
+    "./companies": "./src/companies.ts",
+    "./careers": "./src/careers.ts"
   }
 }

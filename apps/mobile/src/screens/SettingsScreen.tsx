@@ -4,8 +4,9 @@ import { Text, View } from 'nitro-ui-renderer'
 import { disconnectGoogle, getGmailStatus } from '../api/gmail'
 import { getSession, signOut } from '../api/rpc'
 import { deleteLlmModel, getLlmHealth, getLlmModels, switchLlmModel, type ModelStatusInfo } from '../api/llm'
+import { getWatchKeywords, setWatchKeywords } from '../api/companies'
 import { loadPrefs, savePrefs } from '../lib/prefs'
-import { Button, Card, Chip, Pressable, Screen, alert, confirm, errorMessage, useTheme, type Theme } from '../ui'
+import { Button, Card, Chip, Pressable, Screen, alert, confirm, errorMessage, prompt, useTheme, type Theme } from '../ui'
 
 const MODEL_URLS: Record<string, string> = {
   '1b': 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF',
@@ -68,6 +69,25 @@ function statusColor(theme: Theme, model: ModelStatusInfo): string {
 export function SettingsScreen({ onOpenEmailScan, onOpenSheets }: { onOpenEmailScan?: () => void; onOpenSheets?: () => void }) {
   const theme = useTheme()
   const [prefs, setPrefs] = useState(loadPrefs)
+
+  const [keywords, setKeywords] = useState<string[] | null>(null)
+  useEffect(() => {
+    getWatchKeywords().then(setKeywords).catch(() => setKeywords([]))
+  }, [])
+
+  async function editKeywords() {
+    const text = await prompt('Keywords', {
+      message: 'Openings at watched companies count as new when their title contains one of these. Separate with commas.',
+      defaultValue: (keywords ?? []).join(', '),
+      confirmText: 'Save',
+    })
+    if (text === undefined) return
+    try {
+      setKeywords(await setWatchKeywords(text.split(',')))
+    } catch (error) {
+      await alert('Could not save', errorMessage(error))
+    }
+  }
 
   function toggleBlueCard() {
     const next = { ...prefs, blueCardCheck: !prefs.blueCardCheck }
@@ -155,6 +175,11 @@ export function SettingsScreen({ onOpenEmailScan, onOpenSheets }: { onOpenEmailS
         <View layout={{ flexDirection: 'row' }}>
           <Chip label={prefs.blueCardCheck ? 'Blue Card check on' : 'Blue Card check off'} active={prefs.blueCardCheck} onPress={toggleBlueCard} />
         </View>
+        <Divider />
+        <Text color={theme.textMuted} fontSize={14}>
+          {`Keywords for watched companies: ${keywords ? keywords.join(', ') : '…'}`}
+        </Text>
+        <Button title="Edit keywords" variant="secondary" onPress={editKeywords} />
       </Card>
 
       <Card title="Google API">

@@ -11,10 +11,14 @@ import { onSignedOut, setSession } from './api/rpc'
 import briefcase from './assets/icons/briefcase.svg'
 import check from './assets/icons/check.svg'
 import gear from './assets/icons/gear-six.svg'
+import buildings from './assets/icons/buildings.svg'
 import search from './assets/icons/magnifying-glass.svg'
 import type { JobLead } from './lib/shared'
 import { loadSession, type Session } from './lib/session'
 import { ApplyScreen } from './screens/ApplyScreen'
+import { CompaniesScreen } from './screens/CompaniesScreen'
+import { CompanyScreen } from './screens/CompanyScreen'
+import { refreshNews, useNews } from './lib/news'
 import { ConnectScreen } from './screens/ConnectScreen'
 import { EmailScanScreen } from './screens/EmailScanScreen'
 import { JobDetailScreen } from './screens/JobDetailScreen'
@@ -23,13 +27,15 @@ import { FindScreen } from './screens/FindScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { SheetsScreen } from './screens/SheetsScreen'
 
-type Tabs = { JobsTab: undefined; FindTab: undefined; ApplyTab: undefined; SettingsTab: undefined }
+type Tabs = { JobsTab: undefined; FindTab: undefined; CompaniesTab: undefined; ApplyTab: undefined; SettingsTab: undefined }
+export type CompaniesStack = { Companies: undefined; Company: { id: number } }
 export type JobsStack = { Jobs: undefined; JobDetail: { job: JobLead } }
 type SettingsStack = { Settings: undefined; EmailScan: undefined; Sheets: undefined }
 
 const Tab = createBottomTabNavigator<Tabs>()
 const JobsNav = createStackNavigator<JobsStack>()
 const FindNav = createStackNavigator<{ Find: undefined }>()
+const CompaniesNav = createStackNavigator<CompaniesStack>()
 const ApplyNav = createStackNavigator<{ Apply: undefined }>()
 const SettingsNav = createStackNavigator<SettingsStack>()
 
@@ -47,6 +53,15 @@ function FindTab() {
     <FindNav.Navigator>
       <FindNav.Screen name="Find" component={FindScreen} options={{ title: 'Find' }} />
     </FindNav.Navigator>
+  )
+}
+
+function CompaniesTab() {
+  return (
+    <CompaniesNav.Navigator>
+      <CompaniesNav.Screen name="Companies" component={CompaniesScreen} options={{ title: 'Companies' }} />
+      <CompaniesNav.Screen name="Company" component={CompanyScreen} options={{ title: 'Company' }} />
+    </CompaniesNav.Navigator>
   )
 }
 
@@ -81,10 +96,21 @@ const icon = (sfSymbol: string, android: typeof briefcase) =>
   Platform.select({ ios: { sfSymbol }, android }) as TabIcon
 
 function MainTabs() {
+  const news = useNews()
+  useEffect(() => {
+    refreshNews()
+    const timer = setInterval(refreshNews, 15 * 60 * 1000)
+    return () => clearInterval(timer)
+  }, [])
   return (
     <Tab.Navigator>
       <Tab.Screen name="JobsTab" component={JobsTab} options={{ title: 'Jobs', tabBarIcon: icon('briefcase', briefcase) }} />
       <Tab.Screen name="FindTab" component={FindTab} options={{ title: 'Find', tabBarIcon: icon('magnifyingglass', search) }} />
+      <Tab.Screen
+        name="CompaniesTab"
+        component={CompaniesTab}
+        options={{ title: 'Companies', tabBarIcon: icon('building.2', buildings), tabBarBadge: news.count ? news.count : undefined }}
+      />
       <Tab.Screen name="ApplyTab" component={ApplyTab} options={{ title: 'Apply', tabBarIcon: icon('checkmark.circle', check) }} />
       <Tab.Screen name="SettingsTab" component={SettingsTab} options={{ title: 'Settings', tabBarIcon: icon('gearshape', gear) }} />
     </Tab.Navigator>

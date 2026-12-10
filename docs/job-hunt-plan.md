@@ -188,11 +188,13 @@ Notes:
 
 ### Phase 2: companies and watchlist
 
-- [ ] Companies tab: list (Watching / Agencies / All), add by name or careers URL, company screen, Watch toggle.
-- [ ] ATS feed pollers (Personio XML, Greenhouse, Lever, Ashby, Recruitee, SmartRecruiters, Workable, Teamtailor), daily, into `job_feed_items`.
-- [ ] "New at watched companies" in Find, with an unseen count on the tab.
-- [ ] Link tracked jobs to companies (by `name_key`), and offer "Watch" when a tracked job's URL is a known ATS.
-- **Done when:** watching a company by careers URL lists its open roles on the Pixel, and a new posting shows up after the next poll (tested with a fake feed).
+- [x] Companies tab: Watching / Agencies / All, "Add company" by name or careers link, company screen (careers page, open roles, tracked jobs, people, notes), Watch / Stop watching, Check now, "This is an agency".
+- [x] Careers feeds (`sources/ats.ts`): Greenhouse, Lever (incl. EU), Ashby, Personio (XML), Recruitee, SmartRecruiters (paged, max 500), Workable, Teamtailor (RSS). All but Teamtailor checked live on 10 Dec (n26, palantir, ashby, personio, bunq, huggingface, BoschGroup); Teamtailor's RSS is **unverified** (no public board found that answers).
+- [x] Watched companies are checked when the daily check is due (on opening Companies or Find, not on a timer). The first check of a company marks everything as seen, so only later openings count as new.
+- [x] New openings count when their title matches the keywords (Settings → Job search; default: react native, mobile, app developer, app entwickler, ios, android). "New at watched companies (n)" card in Find, badge on the Companies tab, "N new" on the company row.
+- [x] Tracked jobs link to companies by `name_key`. A tracked job whose link is on a known careers platform remembers that board on its company (not watched), so the company screen offers "Watch".
+- [x] `mergeCompanies` server function (no phone screen yet).
+- **Done when:** ✅ 10 Dec. On the Pixel: added Northwind by its Greenhouse link, watched it (2 open, nothing new), a new posting in the fake feed showed up as "New at watched companies (1)" with a badge on the Companies tab after "Check now", and "Add" saved it linked to Northwind. e2e_companies 18/18.
 
 ### Phase 3: recruiters and undisclosed clients
 
@@ -253,10 +255,10 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 |---|---|
 | 0 — Groundwork | done (9 Dec) |
 | 1 — German sources | done (9 Dec) |
-| 2 — Companies and watchlist | not started |
+| 2 — Companies and watchlist | done (10 Dec) |
 | 3 — Recruiters | not started |
 | 4 — Interviews | not started |
 | 5 — Web views | not started |
 | 6 — Gmail and Sheets | waiting on the Google Cloud project |
 
-**Next task:** Phase 2.
+**Next task:** Phase 3.

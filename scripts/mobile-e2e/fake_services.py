@@ -73,7 +73,15 @@ def german_get(handler, url):
         key = path[len('/ats/'):].strip('/')
         if key not in STATE['ats']:
             return handler._json({'error': 'not found'}, 404)
-        return handler._json(STATE['ats'][key])
+        value = STATE['ats'][key]
+        if isinstance(value, str):  # XML or RSS feeds
+            data = value.encode()
+            handler.send_response(200)
+            handler.send_header('content-type', 'application/xml')
+            handler.send_header('content-length', str(len(data)))
+            handler.end_headers()
+            return handler.wfile.write(data)
+        return handler._json(value)
     return handler._json({'error': f'not faked: {path}'}, 404)
 
 

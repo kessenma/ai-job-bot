@@ -35,9 +35,22 @@ Only you can check:
 - [ ] Blue Card badge: does "€70–75k · Blue Card ✓" match what you expect? Turn it off in Settings → Job search if you don't need it.
 - [ ] Text fields on Android are light boxes in dark mode now (NitroUI can't color Android input text yet). OK?
 
+## Phase 2: companies and watchlist
+
+Automatic (10 Dec):
+- e2e_companies 18/18 (fake careers feeds): add by link, watch, first check not news, new opening is news only when it matches the keywords, removed opening drops off, add opening keeps text and company, readable error for a missing board, Personio XML, same company not added twice, a tracked Lever job remembers the board, merge
+- Live careers feeds (script): Greenhouse, Lever, Ashby, Personio, Recruitee, Workable, SmartRecruiters all read
+
+Only you can check:
+- [ ] Add 3–5 companies you care about by their careers page link. Do they find the board? (Teamtailor is untested.)
+- [ ] After a day or two: does "New at watched companies" show the right openings? Adjust Settings → Job search → keywords.
+- [ ] Companies → Agencies after saving an agency ad from Find.
+
 ## Found along the way (not fixed)
 
 - NitroUI 0.4 on Android: one-line labels in wrapping rows are measured too narrow ("Rea…"). Chips and badges work around it with a minimum width; other one-line texts may still be cut.
 - NitroUI 0.4 on Android: `TextInput` text is always black, and there's no color prop.
+- New SVG tab icons need a new app build on Android (the dev server doesn't deliver them).
+- The phone locks after the 10-minute test timeout during long runs; `px.py start` unlocks it again.
 
 - The Sheets import skips a sheet row that has no job URL whenever *any* job at the same company already exists (`importJobsFromSheet` in `apps/web/src/lib/sheets.server.ts`). Two different roles at one company without URLs → only the first is imported.

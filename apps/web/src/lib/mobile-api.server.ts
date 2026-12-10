@@ -8,6 +8,20 @@ import { addJobBoardResultToTracker, listJobSources, searchMultiBoard } from './
 import { getApplicationQueue, markReviewed, queueDryRun, submitApproved } from './queue.api.ts'
 import { dismissError, getApplyErrors } from './error-log.api.ts'
 import { getJobPreferences } from './preferences.api.ts'
+import {
+  addCompany,
+  addFeedItemToTracker,
+  checkCompanyNow,
+  getCompany,
+  getWatchKeywords,
+  getWatchNews,
+  listCompanies,
+  markFeedSeen,
+  mergeCompanies,
+  setCompanyWatched,
+  setWatchKeywords,
+  updateCompany,
+} from './companies.api.ts'
 import { createTask, getTask } from './mobile-tasks.server.ts'
 
 /**
@@ -37,6 +51,16 @@ export const MOBILE_FUNCTIONS: Record<string, AnyServerFn> = {
   getJobPreferences,
   addJobBoardResultToTracker,
   listJobSources,
+  listCompanies,
+  getCompany,
+  addCompany,
+  updateCompany,
+  mergeCompanies,
+  getWatchNews,
+  markFeedSeen,
+  addFeedItemToTracker,
+  getWatchKeywords,
+  setWatchKeywords,
   markReviewed,
   dismissError,
   // Screenshots are large base64 images; the phone gets the list without them.
@@ -52,6 +76,8 @@ export const MOBILE_FUNCTIONS: Record<string, AnyServerFn> = {
  */
 export const MOBILE_TASKS: Record<string, AnyServerFn> = {
   searchMultiBoard,
+  setCompanyWatched,
+  checkCompanyNow,
   queueDryRun,
   submitApproved,
   importFromSheet,
