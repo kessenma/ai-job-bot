@@ -31,6 +31,19 @@ export const jobs = pgTable('jobs', {
   appliedAt: text('applied_at'),
   expiredAt: text('expired_at'),
   respondedAt: text('responded_at'),
+  // Companies, recruiters and German job ad details (docs/job-hunt-plan.md)
+  companyId: integer('company_id'), // employer (null = not known yet, e.g. a recruiter kept the client quiet)
+  viaCompanyId: integer('via_company_id'), // agency the role came through
+  contactId: integer('contact_id'), // main contact for this job (recruiter or hiring manager)
+  clientHint: text('client_hint'), // what a recruiter said about an undisclosed client
+  salaryMin: integer('salary_min'),
+  salaryMax: integer('salary_max'),
+  salaryCurrency: text('salary_currency'),
+  employmentType: text('employment_type'), // 'permanent' | 'fixed_term'
+  fixedTermMonths: integer('fixed_term_months'),
+  homeOffice: text('home_office'), // 'yes' | 'no' | 'hybrid'
+  adLanguage: text('ad_language'), // 'de' | 'en'
+  sourceRef: text('source_ref'), // id at the source, e.g. the Arbeitsagentur reference number
 })
 
 export const scannedEmails = pgTable('scanned_emails', {
@@ -276,4 +289,94 @@ export const authSessions = pgTable('auth_sessions', {
   createdAt: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
   lastUsedAt: text('last_used_at'),
   expiresAt: text('expires_at'), // null = until revoked
+})
+
+// Employers and recruiting agencies. jobs.company stays free text (the sheet import writes it);
+// jobs.company_id links a job to one of these once known.
+export const companies = pgTable('companies', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  nameKey: text('name_key').notNull().unique(), // lowercase, legal suffixes removed
+  kind: text('kind').notNull().default('employer'), // 'employer' | 'agency'
+  website: text('website'),
+  careersUrl: text('careers_url'),
+  atsPlatform: text('ats_platform'), // e.g. 'personio' | 'greenhouse' | 'lever'
+  atsSlug: text('ats_slug'), // board id at that platform
+  city: text('city'),
+  notes: text('notes'),
+  watched: integer('watched').notNull().default(0), // check its careers feed daily
+  lastCheckedAt: text('last_checked_at'),
+  lastCheckError: text('last_check_error'),
+  createdAt: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+  updatedAt: text('updated_at').notNull().$defaultFn(() => new Date().toISOString()),
+})
+
+// Recruiters, hiring managers and other people met during the search.
+export const contacts = pgTable('contacts', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(),
+  companyId: integer('company_id'), // agency or employer they work for
+  role: text('role'), // 'agency_recruiter' | 'inhouse_recruiter' | 'hiring_manager' | 'other'
+  email: text('email'),
+  phone: text('phone'),
+  linkedinUrl: text('linkedin_url'),
+  xingUrl: text('xing_url'),
+  notes: text('notes'),
+  lastContactAt: text('last_contact_at'),
+  followUpAt: text('follow_up_at'),
+  createdAt: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+  updatedAt: text('updated_at').notNull().$defaultFn(() => new Date().toISOString()),
+})
+
+export const interviews = pgTable('interviews', {
+  id: serial('id').primaryKey(),
+  jobId: integer('job_id').notNull(),
+  stage: text('stage').notNull(), // 'screen' | 'technical' | 'take_home' | 'team' | 'final' | 'trial_day' | 'other'
+  startsAt: text('starts_at'), // ISO, UTC
+  durationMin: integer('duration_min'),
+  format: text('format'), // 'video' | 'phone' | 'onsite'
+  locationOrLink: text('location_or_link'),
+  contactIds: text('contact_ids'), // JSON array of contacts.id
+  prepNotes: text('prep_notes'),
+  outcome: text('outcome').notNull().default('pending'), // 'pending' | 'passed' | 'rejected' | 'withdrew' | 'cancelled'
+  outcomeNotes: text('outcome_notes'),
+  createdAt: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+  updatedAt: text('updated_at').notNull().$defaultFn(() => new Date().toISOString()),
+})
+
+// A job's timeline: outreach, applied, interview, offer, rejection, note, email.
+export const jobEvents = pgTable('job_events', {
+  id: serial('id').primaryKey(),
+  jobId: integer('job_id').notNull(),
+  contactId: integer('contact_id'),
+  type: text('type').notNull(),
+  at: text('at').notNull(),
+  notes: text('notes'),
+  source: text('source').notNull().default('manual'), // 'manual' | 'gmail' | 'system'
+  createdAt: text('created_at').notNull().$defaultFn(() => new Date().toISOString()),
+})
+
+// Postings from polled feeds (Arbeitnow, watched companies' careers pages).
+export const jobFeedItems = pgTable('job_feed_items', {
+  id: serial('id').primaryKey(),
+  source: text('source').notNull(), // e.g. 'arbeitnow' | 'ats'
+  externalId: text('external_id').notNull(), // unique per source
+  companyId: integer('company_id'),
+  title: text('title').notNull(),
+  company: text('company'),
+  location: text('location'),
+  remote: integer('remote'),
+  url: text('url'), // posting page at the source
+  applyUrl: text('apply_url'),
+  description: text('description'),
+  salaryMin: integer('salary_min'),
+  salaryMax: integer('salary_max'),
+  salaryCurrency: text('salary_currency'),
+  employmentType: text('employment_type'),
+  tags: text('tags'), // JSON array
+  postedAt: text('posted_at'),
+  firstSeenAt: text('first_seen_at').notNull(),
+  lastSeenAt: text('last_seen_at').notNull(),
+  expiredAt: text('expired_at'), // set when it disappears from the feed
+  seenByUser: integer('seen_by_user').notNull().default(0),
 })

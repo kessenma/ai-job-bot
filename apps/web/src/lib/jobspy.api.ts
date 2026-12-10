@@ -4,9 +4,6 @@ import { db, schema } from '@job-app-bot/db'
 import { eq, or } from 'drizzle-orm'
 import { parseLocation } from './location-parser.ts'
 import { parseJobDescription } from './description-parser.ts'
-import type { JobSpyResult } from '#/lib/types.ts'
-
-const JOBSPY_URL = process.env.JOBSPY_SERVICE_URL || 'http://localhost:8085'
 
 export const searchMultiBoard = createServerFn({ method: 'POST' })
   .inputValidator((data: {
@@ -21,34 +18,17 @@ export const searchMultiBoard = createServerFn({ method: 'POST' })
     country?: string
   }) => data)
   .handler(async ({ data }) => {
-    const res = await fetch(`${JOBSPY_URL}/search`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sites: data.sites,
-        search_term: data.searchTerm,
-        location: data.location || undefined,
-        distance: data.distance ?? 50,
-        is_remote: data.isRemote ?? false,
-        job_type: data.jobType || undefined,
-        results_wanted: data.resultsWanted ?? 15,
-        hours_old: data.hoursOld || undefined,
-        country: data.country || 'usa',
-      }),
-      signal: AbortSignal.timeout(120_000),
+    const { searchSources } = await import('./sources/index.ts')
+    return searchSources(data.sites, {
+      term: data.searchTerm,
+      location: data.location,
+      distanceKm: data.distance,
+      remote: data.isRemote,
+      jobType: data.jobType,
+      limit: data.resultsWanted ?? 15,
+      hoursOld: data.hoursOld,
+      country: data.country,
     })
-
-    if (!res.ok) {
-      throw new Error(`JobSpy service error: ${res.status} ${res.statusText}`)
-    }
-
-    const body = await res.json() as { status: string; results: JobSpyResult[]; total: number; message?: string }
-
-    if (body.status === 'error') {
-      throw new Error(body.message || 'Search failed')
-    }
-
-    return body
   })
 
 export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
@@ -79,9 +59,12 @@ export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
     }
 
     const loc = parseLocation(data.location)
+    const { findOrCreateCompany } = await import('./companies.server.ts')
+    const companyId = await findOrCreateCompany(data.company, { city: loc.city || null })
 
     const [inserted] = await db.insert(schema.jobs).values({
       company: data.company,
+      companyId,
       role: data.title,
       jobUrl,
       sourceUrl: jobUrl,

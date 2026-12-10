@@ -435,6 +435,10 @@ export async function importJobsFromSheet(): Promise<{ imported: number; skipped
     imported++
   }
 
+  // Link imported jobs to companies (companies table, docs/job-hunt-plan.md)
+  const { linkJobsToCompanies } = await import('./companies.server.ts')
+  await linkJobsToCompanies()
+
   // Log the sync
   await db.insert(schema.syncLog).values({
     source: 'sheets',
