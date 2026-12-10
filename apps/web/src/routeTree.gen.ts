@@ -9,7 +9,9 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PipelineRouteImport } from './routes/pipeline'
 import { Route as NetworkRouteImport } from './routes/network'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -22,9 +24,19 @@ import { Route as ApiMobilePairRouteImport } from './routes/api.mobile.pair'
 import { Route as ApiMobileTaskNameRouteImport } from './routes/api.mobile.task.$name'
 import { Route as ApiMobileFnNameRouteImport } from './routes/api.mobile.fn.$name'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PipelineRoute = PipelineRouteImport.update({
@@ -90,7 +102,9 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/network': typeof NetworkRoute
   '/pipeline': typeof PipelineRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/api/mobile/pair': typeof ApiMobilePairRoute
   '/api/mobile/session': typeof ApiMobileSessionRoute
@@ -104,7 +118,9 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/network': typeof NetworkRoute
   '/pipeline': typeof PipelineRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/api/mobile/pair': typeof ApiMobilePairRoute
   '/api/mobile/session': typeof ApiMobileSessionRoute
@@ -119,7 +135,9 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/network': typeof NetworkRoute
   '/pipeline': typeof PipelineRoute
+  '/privacy': typeof PrivacyRoute
   '/settings': typeof SettingsRoute
+  '/terms': typeof TermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/api/mobile/pair': typeof ApiMobilePairRoute
   '/api/mobile/session': typeof ApiMobileSessionRoute
@@ -135,7 +153,9 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/network'
     | '/pipeline'
+    | '/privacy'
     | '/settings'
+    | '/terms'
     | '/auth/callback'
     | '/api/mobile/pair'
     | '/api/mobile/session'
@@ -149,7 +169,9 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/network'
     | '/pipeline'
+    | '/privacy'
     | '/settings'
+    | '/terms'
     | '/auth/callback'
     | '/api/mobile/pair'
     | '/api/mobile/session'
@@ -163,7 +185,9 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/network'
     | '/pipeline'
+    | '/privacy'
     | '/settings'
+    | '/terms'
     | '/auth/callback'
     | '/api/mobile/pair'
     | '/api/mobile/session'
@@ -178,7 +202,9 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   NetworkRoute: typeof NetworkRoute
   PipelineRoute: typeof PipelineRoute
+  PrivacyRoute: typeof PrivacyRoute
   SettingsRoute: typeof SettingsRoute
+  TermsRoute: typeof TermsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   ApiMobilePairRoute: typeof ApiMobilePairRoute
   ApiMobileSessionRoute: typeof ApiMobileSessionRoute
@@ -188,11 +214,25 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pipeline': {
@@ -282,7 +322,9 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   NetworkRoute: NetworkRoute,
   PipelineRoute: PipelineRoute,
+  PrivacyRoute: PrivacyRoute,
   SettingsRoute: SettingsRoute,
+  TermsRoute: TermsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   ApiMobilePairRoute: ApiMobilePairRoute,
   ApiMobileSessionRoute: ApiMobileSessionRoute,
