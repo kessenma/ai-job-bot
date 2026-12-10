@@ -198,12 +198,12 @@ Notes:
 
 ### Phase 3: recruiters and undisclosed clients
 
-- [ ] Contacts: list under Companies → Agencies, contact screen, create and edit.
-- [ ] "Log outreach" flow (D3). Job status "Recruiter pitch".
-- [ ] "Reveal client", with the merge offer.
-- [ ] Follow-up dates; Jobs → Follow-ups.
-- [ ] Job timeline from `job_events`.
-- **Done when:** on the Pixel I can log a pitch from "Anna at Hays" with the client unknown, reveal it later as a watched company, and see both in the timeline.
+- [x] Contacts: contact screen (follow-up reminder, LinkedIn / Xing / email / phone, roles pitched, notes, "Moved to another agency"), reachable from a job, a company's People and Jobs → follow-ups.
+- [x] "A recruiter reached out" (Jobs tab): pick a recent contact or add one (agency recruiter or works at the company), the role, salary, client named or "not told yet" with a hint, notes, reminder. Saves a job with status "Recruiter pitch", an `outreach` event, and the contact's last contact. An in-house recruiter's pitch is linked to their own company.
+- [x] "Client named? Add it" on a job: links the employer (same company by another spelling) and offers to merge tracked jobs at that company with a similar title (60% of title words shared). `mergeJobs` moves events, interviews, emails, screenshots, queue items, résumés and errors to the kept job and fills its gaps.
+- [x] Follow-ups due within 3 days (or overdue) at the top of Jobs.
+- [x] Job screen: company / agency / contact links, status buttons (applied, interviewing, offer, rejected, withdrew) and a timeline from `job_events`, with notes.
+- **Done when:** ✅ 10 Dec. On the Pixel: logged Lena Schmidt (Randstad) pitching "React Native Lead" with the client unknown and a hint, the job showed "Client not named yet", naming the client as Northwind Mobile GmbH offered to merge it with the tracked "React Native Engineer" there, and the timeline and contact screen showed the pitch and the reveal. e2e_recruiters 19/19.
 
 ### Phase 4: interviews
 
@@ -256,9 +256,9 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 | 0 — Groundwork | done (9 Dec) |
 | 1 — German sources | done (9 Dec) |
 | 2 — Companies and watchlist | done (10 Dec) |
-| 3 — Recruiters | not started |
+| 3 — Recruiters | done (10 Dec) |
 | 4 — Interviews | not started |
 | 5 — Web views | not started |
 | 6 — Gmail and Sheets | waiting on the Google Cloud project |
 
-**Next task:** Phase 3.
+**Next task:** Phase 4.
