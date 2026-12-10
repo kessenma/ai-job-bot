@@ -33,6 +33,19 @@ export interface JobLead {
   appliedAt?: string | null
   expiredAt?: string | null
   respondedAt?: string | null
+  // Companies, recruiters and German job ad details (docs/job-hunt-plan.md)
+  companyId?: number | null
+  viaCompanyId?: number | null
+  contactId?: number | null
+  clientHint?: string | null
+  salaryMin?: number | null
+  salaryMax?: number | null
+  salaryCurrency?: string | null
+  employmentType?: 'permanent' | 'fixed_term' | null
+  fixedTermMonths?: number | null
+  homeOffice?: 'yes' | 'no' | 'hybrid' | null
+  adLanguage?: 'de' | 'en' | null
+  sourceRef?: string | null
 }
 
 export type ATSPlatform =
@@ -94,6 +107,23 @@ export interface JobSpyResult {
   salaryInterval: string | null
   jobType: string | null
   isRemote: boolean | null
+  // Set by the job sources registry (apps/web/src/lib/sources). All optional so JobSpy results stay valid.
+  /** Registry id of the source, e.g. 'jobspy' | 'arbeitsagentur' | 'arbeitnow'. */
+  source?: string
+  /** Where to apply, when it differs from jobUrl (e.g. the employer's own page). */
+  applyUrl?: string | null
+  /** The ad at the source, for attribution. */
+  sourceUrl?: string | null
+  /** Other sources that listed the same job. */
+  alsoOn?: string[]
+  /** Id at the source (e.g. the Arbeitsagentur reference number). */
+  sourceRef?: string | null
+  /** True when the ad is from a recruiting or staffing agency. */
+  agency?: boolean
+  employmentType?: 'permanent' | 'fixed_term' | null
+  fixedTermMonths?: number | null
+  homeOffice?: 'yes' | 'no' | 'hybrid' | null
+  adLanguage?: 'de' | 'en' | null
 }
 
 export interface LinkedInSearchResult {
