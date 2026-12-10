@@ -5,7 +5,9 @@ import { ATS_DIFFICULTY, type ATSPlatform, type JobLead } from '../lib/shared'
 import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
 import type { JobsStack } from '../App'
 import { getFollowUps } from '../api/contacts'
-import { day, relativeDay } from '../lib/dates'
+import { getUpcomingInterviews, stageLabel, type UpcomingInterview } from '../api/interviews'
+import { askOutcome } from './JobDetailScreen'
+import { dateTime, day, relativeDay } from '../lib/dates'
 import { Button, CenteredSpinner, Chip, Pressable, errorMessage, useTheme, type Theme } from '../ui'
 
 type FollowUp = Awaited<ReturnType<typeof getFollowUps>>[number]
@@ -108,12 +110,18 @@ export function JobsScreen() {
 
   const navigation = useNavigation<StackNavigationProp<JobsStack>>()
   const [followUps, setFollowUps] = useState<FollowUp[]>([])
+  const [interviews, setInterviews] = useState<{ upcoming: UpcomingInterview[]; awaitingOutcome: UpcomingInterview[] }>({ upcoming: [], awaitingOutcome: [] })
 
   const load = useCallback(async () => {
     try {
-      const [list, due] = await Promise.all([getJobs(), getFollowUps().catch(() => [] as FollowUp[])])
+      const [list, due, iv] = await Promise.all([
+        getJobs(),
+        getFollowUps().catch(() => [] as FollowUp[]),
+        getUpcomingInterviews().catch(() => ({ upcoming: [], awaitingOutcome: [] })),
+      ])
       setJobs(list)
       setFollowUps(due)
+      setInterviews(iv)
       setError(null)
     } catch (err) {
       setError(errorMessage(err))
@@ -160,6 +168,42 @@ export function JobsScreen() {
         <Stat label="Applied" value={applied} />
       </View>
       <View layout={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
+        {interviews.awaitingOutcome.slice(0, 2).map(i => (
+          <Pressable
+            key={`o${i.id}`}
+            onPress={() => {
+              askOutcome(i)
+                .then(saved => {
+                  if (saved) load()
+                })
+                .catch(() => undefined)
+            }}
+            layout={{ padding: 12, gap: 2 }}
+            style={{ background: theme.card, cornerRadius: 8 }}
+          >
+            <Text color={theme.warning} fontSize={14} fontWeight="semibold">
+              {`How did it go? ${i.company}`}
+            </Text>
+            <Text color={theme.textMuted} fontSize={12}>
+              {[stageLabel(i.stage), dateTime(i.startsAt)].join(' · ')}
+            </Text>
+          </Pressable>
+        ))}
+        {interviews.upcoming.slice(0, 3).map(i => (
+          <Pressable
+            key={`u${i.id}`}
+            onPress={() => navigation.push('JobDetail', { id: i.jobId })}
+            layout={{ padding: 12, gap: 2 }}
+            style={{ background: theme.card, cornerRadius: 8 }}
+          >
+            <Text color={theme.text} fontSize={14} fontWeight="semibold">
+              {`${dateTime(i.startsAt)} · ${i.company}`}
+            </Text>
+            <Text color={theme.textMuted} fontSize={12}>
+              {[stageLabel(i.stage), i.format, i.role].filter(Boolean).join(' · ')}
+            </Text>
+          </Pressable>
+        ))}
         {followUps.slice(0, 3).map(f => (
           <Pressable key={f.id} onPress={() => navigation.push('Contact', { id: f.id })} layout={{ padding: 12, gap: 2 }} style={{ background: theme.card, cornerRadius: 8 }}>
             <Text color={new Date(f.followUpAt) < new Date() ? theme.warning : theme.text} fontSize={14} fontWeight="semibold">

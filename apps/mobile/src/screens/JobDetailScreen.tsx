@@ -3,14 +3,15 @@ import { Linking } from 'nitro-ui-core'
 import { Text, View } from 'nitro-ui-renderer'
 import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
 import { dryRun } from '../api/apply'
-import { addJobNote, getJobDetail, mergeJobs, revealClient, setJobStatus, type JobDetail, type JobStatus, type TimelineEvent } from '../api/contacts'
-import { day } from '../lib/dates'
+import { addJobNote, getJobDetail, mergeJobs, revealClient, setJobStatus, type Interview, type JobDetail, type JobStatus, type TimelineEvent } from '../api/contacts'
+import { getInterviewCalendar, setInterviewOutcome, stageLabel } from '../api/interviews'
+import { dateTime, day } from '../lib/dates'
 import { jobBadges } from '../lib/jobBadges'
 import { loadPrefs } from '../lib/prefs'
 import type { JobLead } from '../lib/shared'
 import { Badge, Button, Card, Pressable, Screen, alert, confirm, errorMessage, prompt, useTheme } from '../ui'
 
-type Nav = StackNavigationProp<{ Company: { id: number }; Contact: { id: number }; JobDetail: { id: number } }>
+type Nav = StackNavigationProp<{ Company: { id: number }; Contact: { id: number }; JobDetail: { id: number }; InterviewForm: { jobId: number; interview?: Interview } }>
 
 const EVENT_LABELS: Record<string, string> = {
   saved: 'Saved',
@@ -74,6 +75,73 @@ function EventRow({ event }: { event: TimelineEvent }) {
         <Text color={theme.text} fontSize={14}>
           {event.notes}
         </Text>
+      ) : null}
+    </View>
+  )
+}
+
+const OUTCOME_LABELS: Record<string, string> = { passed: 'Passed', rejected: 'Rejected', withdrew: 'Withdrew', cancelled: 'Cancelled' }
+
+/** Asks how an interview went and saves the answer. Returns true when something was saved. */
+export async function askOutcome(interview: { id: number; stage: string }): Promise<boolean> {
+  const choice = await alert(`How did the ${stageLabel(interview.stage).toLowerCase()} go?`, '', [
+    { text: 'Still waiting', style: 'cancel' },
+    { text: 'Passed', style: 'default' },
+    { text: 'Rejected', style: 'destructive' },
+    { text: 'I withdrew', style: 'default' },
+  ])
+  const outcome = (['', 'passed', 'rejected', 'withdrew'] as const)[choice]
+  if (!outcome) return false
+  const notes = await prompt('Anything to remember?', { message: 'Optional: feedback, next steps.', confirmText: 'Save' })
+  await setInterviewOutcome(interview.id, outcome, notes ?? undefined)
+  return true
+}
+
+function InterviewRow({ interview, onEdit, onChanged }: { interview: Interview; onEdit: () => void; onChanged: () => void }) {
+  const theme = useTheme()
+  const past = interview.startsAt ? Date.parse(interview.startsAt) + (interview.durationMin ?? 60) * 60_000 < Date.now() : false
+  const pending = interview.outcome === 'pending'
+  async function calendar() {
+    try {
+      const { googleCalendarUrl } = await getInterviewCalendar(interview.id)
+      if (googleCalendarUrl) await Linking.openURL(googleCalendarUrl)
+    } catch (error) {
+      await alert('Could not open the calendar', errorMessage(error))
+    }
+  }
+  async function outcome() {
+    try {
+      if (await askOutcome(interview)) onChanged()
+    } catch (error) {
+      await alert('Could not save', errorMessage(error))
+    }
+  }
+  return (
+    <View layout={{ gap: 4, paddingVertical: 6 }}>
+      <Text color={pending ? theme.text : theme.textSecondary} fontSize={15} fontWeight="semibold">
+        {[stageLabel(interview.stage), pending ? null : OUTCOME_LABELS[interview.outcome]].filter(Boolean).join(' · ')}
+      </Text>
+      <Text color={theme.textMuted} fontSize={13}>
+        {[dateTime(interview.startsAt), interview.format, interview.durationMin ? `${interview.durationMin} min` : null].filter(Boolean).join(' · ')}
+      </Text>
+      {interview.locationOrLink ? (
+        <Text color={theme.textMuted} fontSize={13}>
+          {interview.locationOrLink}
+        </Text>
+      ) : null}
+      {interview.prepNotes ? (
+        <Text color={theme.textSecondary} fontSize={13}>
+          {interview.prepNotes}
+        </Text>
+      ) : null}
+      {pending ? (
+        <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {past ? <Button small title="How did it go?" onPress={outcome} /> : <Button small variant="secondary" title="Add to calendar" onPress={calendar} />}
+          {interview.locationOrLink && /^https?:/.test(interview.locationOrLink) ? (
+            <Button small variant="secondary" title="Join" onPress={() => Linking.openURL(interview.locationOrLink!).catch(() => undefined)} />
+          ) : null}
+          <Button small variant="ghost" title="Edit" onPress={onEdit} />
+        </View>
       ) : null}
     </View>
   )
@@ -185,6 +253,19 @@ export function JobDetailScreen({ route }: { route: { params: { id?: number; job
             <Button key={s.id} small variant="secondary" title={s.label} loading={busy === s.id} onPress={() => id != null && run(s.id, () => setJobStatus(id, s.id))} />
           ))}
         </View>
+      </Card>
+
+      <Card title="Interviews">
+        {data?.interviews.length ? (
+          data.interviews.map(i => (
+            <InterviewRow key={i.id} interview={i} onChanged={load} onEdit={() => id != null && navigation.push('InterviewForm', { jobId: id, interview: i })} />
+          ))
+        ) : (
+          <Text color={theme.textMuted} fontSize={14}>
+            None yet.
+          </Text>
+        )}
+        <Button small variant="secondary" title="Add interview" onPress={() => id != null && navigation.push('InterviewForm', { jobId: id })} />
       </Card>
 
       <Card title="Timeline">
