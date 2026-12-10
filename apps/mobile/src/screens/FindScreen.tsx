@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { Linking } from 'nitro-ui-core'
 import { Text, View } from 'nitro-ui-renderer'
 import { addToTracker, dryRun, listJobSources, searchJobBoards, type JobSourceInfo } from '../api/apply'
+import { markFeedSeen } from '../api/companies'
 import { jobBadges } from '../lib/jobBadges'
+import { refreshNews, useNews } from '../lib/news'
+import { RoleRow } from './CompanyScreen'
 import { loadPrefs } from '../lib/prefs'
 import type { JobSpyResult } from '../lib/shared'
 import { Badge, Button, Card, Chip, Field, Pressable, Screen, alert, errorMessage, useTheme } from '../ui'
@@ -128,6 +131,17 @@ export function FindScreen() {
   const [results, setResults] = useState<JobSpyResult[] | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [prefs] = useState(loadPrefs)
+  const news = useNews()
+  const [showAllNews, setShowAllNews] = useState(false)
+
+  async function clearNews() {
+    try {
+      await markFeedSeen('all')
+      await refreshNews()
+    } catch (error) {
+      await alert('Could not update', errorMessage(error))
+    }
+  }
 
   useEffect(() => {
     listJobSources()
@@ -181,6 +195,17 @@ export function FindScreen() {
 
   return (
     <Screen loading={sources === null}>
+      {news.count ? (
+        <Card title={`New at watched companies (${news.count})`}>
+          {(showAllNews ? news.items : news.items.slice(0, 3)).map(item => (
+            <RoleRow key={item.id} role={item} onAdded={refreshNews} />
+          ))}
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {news.items.length > 3 && !showAllNews ? <Button small variant="secondary" title={`Show all ${news.items.length}`} onPress={() => setShowAllNews(true)} /> : null}
+            <Button small variant="ghost" title="Mark all as seen" onPress={clearNews} />
+          </View>
+        </Card>
+      ) : null}
       <Card title="Find jobs">
         <Field label="Job title or keywords" placeholder="React Native" onChange={setTerm} />
         <Field label="City (optional)" placeholder="Berlin" onChange={setLocation} />
