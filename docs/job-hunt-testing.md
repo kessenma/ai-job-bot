@@ -66,6 +66,10 @@ Only you can check:
 - [ ] The day chips cover two weeks. Is that enough, or do you need a date picker?
 - [ ] iPhone: the outcome question shows four buttons (Android shows a list).
 
+## Phase 5: web page
+
+- [ ] Open https://178.104.31.144:3443/network (or the building icon in the dock). Do the three tabs show your data, and is anything missing you'd want in the browser?
+
 ## Found along the way (not fixed)
 
 - NitroUI 0.4 on Android: one-line labels are laid out too narrow ("Rea…", "A recruiter reached o…"). Chips, badges and buttons work around it with a minimum width (`apps/mobile/src/ui/oneLine.ts`); other one-line texts may still be cut.

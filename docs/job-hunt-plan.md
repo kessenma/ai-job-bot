@@ -215,7 +215,9 @@ Notes:
 
 ### Phase 5: web views
 
-- [ ] Companies, contacts and interviews pages in the web app (lists and edit forms).
+- [x] One page, `/network` ("Companies" in the dock), with three tabs. Companies: add by name or careers link, watched list with check now / stop / open, other companies and agencies (watch, mark as agency), watch keywords. People: follow-ups due, add a recruiter, list with LinkedIn / Xing / email links. Interviews: upcoming with an `.ics` download, and passed / rejected / withdrew for past ones.
+- [x] Logging a recruiter pitch, revealing a client and adding interviews stay phone-only (the phone is where this gets used; D6).
+- **Done when:** ✅ 10 Dec. Checked in the browser against the local server: all three tabs render, adding a Greenhouse company from the form works.
 
 ### Phase 6: Gmail and Sheets again (after the Google Cloud project)
 
@@ -260,7 +262,7 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 | 2 — Companies and watchlist | done (10 Dec) |
 | 3 — Recruiters | done (10 Dec) |
 | 4 — Interviews | done (10 Dec) |
-| 5 — Web views | not started |
+| 5 — Web views | done (10 Dec) |
 | 6 — Gmail and Sheets | waiting on the Google Cloud project |
 
-**Next task:** Phase 5.
+**Next task:** Phase 6, once the Google Cloud project is set up.

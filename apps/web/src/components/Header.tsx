@@ -1,5 +1,5 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router'
-import { SquaresFour, Robot, Funnel, GearSix, CircleNotch, CheckCircle, Warning } from '@phosphor-icons/react'
+import { SquaresFour, Robot, Funnel, GearSix, CircleNotch, CheckCircle, Warning, Buildings } from '@phosphor-icons/react'
 import PillNav from './PillNav'
 import Dock from './Dock'
 import { useScanContext, type LinkedInScanState } from '#/hooks/useScanContext.tsx'
@@ -138,6 +138,11 @@ function AuthenticatedNav({ navigate }: { navigate: ReturnType<typeof useNavigat
       progress: scanProgress,
       tooltip,
       badge,
+    },
+    {
+      icon: <Buildings className="h-6 w-6 text-[var(--lagoon)]" />,
+      label: 'Companies',
+      onClick: () => navigate({ to: '/network' }),
     },
     {
       icon: <Robot className="h-6 w-6 text-[var(--lagoon)]" />,

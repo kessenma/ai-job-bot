@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as PipelineRouteImport } from './routes/pipeline'
+import { Route as NetworkRouteImport } from './routes/network'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AutoApplyRouteImport } from './routes/auto-apply'
 import { Route as AboutRouteImport } from './routes/about'
@@ -29,6 +30,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const PipelineRoute = PipelineRouteImport.update({
   id: '/pipeline',
   path: '/pipeline',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NetworkRoute = NetworkRouteImport.update({
+  id: '/network',
+  path: '/network',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auto-apply': typeof AutoApplyRoute
   '/dashboard': typeof DashboardRoute
+  '/network': typeof NetworkRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auto-apply': typeof AutoApplyRoute
   '/dashboard': typeof DashboardRoute
+  '/network': typeof NetworkRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auto-apply': typeof AutoApplyRoute
   '/dashboard': typeof DashboardRoute
+  '/network': typeof NetworkRoute
   '/pipeline': typeof PipelineRoute
   '/settings': typeof SettingsRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auto-apply'
     | '/dashboard'
+    | '/network'
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auto-apply'
     | '/dashboard'
+    | '/network'
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auto-apply'
     | '/dashboard'
+    | '/network'
     | '/pipeline'
     | '/settings'
     | '/auth/callback'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AutoApplyRoute: typeof AutoApplyRoute
   DashboardRoute: typeof DashboardRoute
+  NetworkRoute: typeof NetworkRoute
   PipelineRoute: typeof PipelineRoute
   SettingsRoute: typeof SettingsRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
@@ -187,6 +200,13 @@ declare module '@tanstack/react-router' {
       path: '/pipeline'
       fullPath: '/pipeline'
       preLoaderRoute: typeof PipelineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/network': {
+      id: '/network'
+      path: '/network'
+      fullPath: '/network'
+      preLoaderRoute: typeof NetworkRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AutoApplyRoute: AutoApplyRoute,
   DashboardRoute: DashboardRoute,
+  NetworkRoute: NetworkRoute,
   PipelineRoute: PipelineRoute,
   SettingsRoute: SettingsRoute,
   AuthCallbackRoute: AuthCallbackRoute,
