@@ -295,6 +295,99 @@ sqlite.exec(`
   CREATE INDEX IF NOT EXISTS idx_generated_cover_letters_job_url ON generated_cover_letters(job_url);
 `)
 
+// Companies, contacts, interviews, timeline and feeds (docs/job-hunt-plan.md)
+sqlite.exec(`
+  CREATE TABLE IF NOT EXISTS companies (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL DEFAULT 'employer',
+    website TEXT,
+    careers_url TEXT,
+    ats_platform TEXT,
+    ats_slug TEXT,
+    city TEXT,
+    notes TEXT,
+    watched INTEGER NOT NULL DEFAULT 0,
+    last_checked_at TEXT,
+    last_check_error TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS contacts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    company_id INTEGER REFERENCES companies(id),
+    role TEXT,
+    email TEXT,
+    phone TEXT,
+    linkedin_url TEXT,
+    xing_url TEXT,
+    notes TEXT,
+    last_contact_at TEXT,
+    follow_up_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_contacts_company_id ON contacts(company_id);
+
+  CREATE TABLE IF NOT EXISTS interviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL REFERENCES jobs(id),
+    stage TEXT NOT NULL,
+    starts_at TEXT,
+    duration_min INTEGER,
+    format TEXT,
+    location_or_link TEXT,
+    contact_ids TEXT,
+    prep_notes TEXT,
+    outcome TEXT NOT NULL DEFAULT 'pending',
+    outcome_notes TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_interviews_job_id ON interviews(job_id);
+
+  CREATE TABLE IF NOT EXISTS job_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id INTEGER NOT NULL REFERENCES jobs(id),
+    contact_id INTEGER REFERENCES contacts(id),
+    type TEXT NOT NULL,
+    at TEXT NOT NULL,
+    notes TEXT,
+    source TEXT NOT NULL DEFAULT 'manual',
+    created_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_job_events_job_id ON job_events(job_id);
+
+  CREATE TABLE IF NOT EXISTS job_feed_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source TEXT NOT NULL,
+    external_id TEXT NOT NULL,
+    company_id INTEGER REFERENCES companies(id),
+    title TEXT NOT NULL,
+    company TEXT,
+    location TEXT,
+    remote INTEGER,
+    url TEXT,
+    apply_url TEXT,
+    description TEXT,
+    salary_min INTEGER,
+    salary_max INTEGER,
+    salary_currency TEXT,
+    employment_type TEXT,
+    tags TEXT,
+    posted_at TEXT,
+    first_seen_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL,
+    expired_at TEXT,
+    seen_by_user INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(source, external_id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_job_feed_items_company_id ON job_feed_items(company_id);
+`)
+
 // Add columns that may not exist in older DBs
 for (const migration of [
   'ALTER TABLE screenshots ADD COLUMN actions TEXT',
@@ -335,6 +428,19 @@ for (const migration of [
   'ALTER TABLE generated_cover_letters ADD COLUMN location TEXT',
   'ALTER TABLE generated_cover_letters ADD COLUMN industry TEXT',
   'ALTER TABLE generated_cover_letters ADD COLUMN scraped_description TEXT',
+  // Companies, recruiters and German job ad details
+  'ALTER TABLE jobs ADD COLUMN company_id INTEGER',
+  'ALTER TABLE jobs ADD COLUMN via_company_id INTEGER',
+  'ALTER TABLE jobs ADD COLUMN contact_id INTEGER',
+  'ALTER TABLE jobs ADD COLUMN client_hint TEXT',
+  'ALTER TABLE jobs ADD COLUMN salary_min INTEGER',
+  'ALTER TABLE jobs ADD COLUMN salary_max INTEGER',
+  'ALTER TABLE jobs ADD COLUMN salary_currency TEXT',
+  'ALTER TABLE jobs ADD COLUMN employment_type TEXT',
+  'ALTER TABLE jobs ADD COLUMN fixed_term_months INTEGER',
+  'ALTER TABLE jobs ADD COLUMN home_office TEXT',
+  'ALTER TABLE jobs ADD COLUMN ad_language TEXT',
+  'ALTER TABLE jobs ADD COLUMN source_ref TEXT',
 ]) {
   try { sqlite.exec(migration) } catch { /* column already exists */ }
 }
