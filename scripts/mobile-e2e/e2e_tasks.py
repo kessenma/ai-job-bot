@@ -6,6 +6,12 @@ and fake_services.py running (fake JobSpy 8085 + Playwright 8084).
 """
 import json, sys, time, urllib.request, urllib.error
 B = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:3010'
+if len(sys.argv) > 2:  # scratch DB path: add the apply profile the dry run needs
+    import sqlite3
+    con = sqlite3.connect(sys.argv[2])
+    if not con.execute('select 1 from apply_profile').fetchone():
+        con.execute("insert into apply_profile (first_name, last_name, email, updated_at) values ('Test', 'User', 'test@example.com', datetime('now'))")
+        con.commit()
 results = []
 def check(name, ok, detail=''):
     results.append(ok); print(('PASS ' if ok else 'FAIL ') + name + ('' if ok else f'  -> {str(detail)[:200]}'))
