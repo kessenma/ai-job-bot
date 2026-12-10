@@ -4,7 +4,7 @@ import { getJobs } from './jobs.api.ts'
 import { getSheetsStatus, importFromSheet, removeSheetsUrl, setSheetsUrl } from './sheets.api.ts'
 import { disconnectGmailAccount, getGmailStatus, getSavedEmails, scanOneCompany } from './gmail.api.ts'
 import { deleteLlmModel, getLlmModels, getLlmStatus, switchLlmModel } from './llm.api.ts'
-import { addJobBoardResultToTracker, searchMultiBoard } from './jobspy.api.ts'
+import { addJobBoardResultToTracker, listJobSources, searchMultiBoard } from './jobspy.api.ts'
 import { getApplicationQueue, markReviewed, queueDryRun, submitApproved } from './queue.api.ts'
 import { dismissError, getApplyErrors } from './error-log.api.ts'
 import { getJobPreferences } from './preferences.api.ts'
@@ -36,6 +36,7 @@ export const MOBILE_FUNCTIONS: Record<string, AnyServerFn> = {
   getSignedInDevices,
   getJobPreferences,
   addJobBoardResultToTracker,
+  listJobSources,
   markReviewed,
   dismissError,
   // Screenshots are large base64 images; the phone gets the list without them.

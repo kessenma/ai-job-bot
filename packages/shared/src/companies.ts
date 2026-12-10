@@ -26,7 +26,7 @@ export function cleanJobTitle(title: string): string {
   return title
     .replace(/\s*[([]\s*(?:[mwfdx]\s*[/|,]\s*)+[mwfdx]\s*[)\]]/gi, '')
     .replace(/\s*[([]\s*(?:all genders?|gn|genderneutral|w\/m\/d|m\/f\/x|d\/f\/m)\s*\*?\s*[)\]]/gi, '')
-    .replace(/\s*\*in\b/g, '')
+    .replace(/(?<=\p{L})[:*_/]in(nen)?\b/gu, '') // Entwickler:in, Entwickler*innen, Entwickler/in
     .replace(/\s{2,}/g, ' ')
     .replace(/[\s–-]+$/, '')
     .trim()

@@ -16,6 +16,8 @@ export const searchMultiBoard = createServerFn({ method: 'POST' })
     resultsWanted?: number
     hoursOld?: number
     country?: string
+    hideAgencies?: boolean
+    englishOnly?: boolean
   }) => data)
   .handler(async ({ data }) => {
     const { searchSources } = await import('./sources/index.ts')
@@ -28,8 +30,16 @@ export const searchMultiBoard = createServerFn({ method: 'POST' })
       limit: data.resultsWanted ?? 15,
       hoursOld: data.hoursOld,
       country: data.country,
+      hideAgencies: data.hideAgencies,
+      englishOnly: data.englishOnly,
     })
   })
+
+/** Job sources the app can offer as chips. */
+export const listJobSources = createServerFn({ method: 'GET' }).handler(async () => {
+  const { listSources } = await import('./sources/index.ts')
+  return listSources()
+})
 
 export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
   .inputValidator((data: {
@@ -40,18 +50,38 @@ export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
     site: string
     /** The posting text from the search result, kept so the job can be read and scored later. */
     description?: string | null
+    // Optional details from the job sources registry (sources/), all kept on the job.
+    applyUrl?: string | null
+    sourceUrl?: string | null
+    sourceRef?: string | null
+    salaryMin?: number | null
+    salaryMax?: number | null
+    salaryCurrency?: string | null
+    employmentType?: 'permanent' | 'fixed_term' | null
+    fixedTermMonths?: number | null
+    homeOffice?: 'yes' | 'no' | 'hybrid' | null
+    adLanguage?: 'de' | 'en' | null
+    /** The ad is from a recruiting agency: the agency is saved, the employer stays unknown. */
+    agency?: boolean
   }) => data)
   .handler(async ({ data }) => {
     const { ensureJobSearchTab, appendToJobSearchTab } = await import('./sheets.server.ts')
     const now = new Date().toISOString()
     const today = now.split('T')[0]
-    const jobUrl = data.jobUrl
+    const jobUrl = data.applyUrl || data.jobUrl
+    const sourceUrl = data.sourceUrl || data.jobUrl
 
     // Check for duplicates
     const existing = await db
       .select({ id: schema.jobs.id })
       .from(schema.jobs)
-      .where(or(eq(schema.jobs.jobUrl, jobUrl), eq(schema.jobs.sourceUrl, jobUrl)))
+      .where(or(
+        eq(schema.jobs.jobUrl, jobUrl),
+        eq(schema.jobs.sourceUrl, jobUrl),
+        eq(schema.jobs.jobUrl, sourceUrl),
+        eq(schema.jobs.sourceUrl, sourceUrl),
+        data.sourceRef ? eq(schema.jobs.sourceRef, data.sourceRef) : undefined,
+      ))
       .limit(1)
 
     if (existing.length > 0) {
@@ -60,14 +90,28 @@ export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
 
     const loc = parseLocation(data.location)
     const { findOrCreateCompany } = await import('./companies.server.ts')
-    const companyId = await findOrCreateCompany(data.company, { city: loc.city || null })
+    let companyId: number | null = null
+    let viaCompanyId: number | null = null
+    let company = data.company
+    if (data.agency) {
+      viaCompanyId = await findOrCreateCompany(data.company, { kind: 'agency' })
+      company = `Client of ${data.company}`
+    } else {
+      companyId = await findOrCreateCompany(data.company, { city: loc.city || null })
+    }
+
+    if (!data.description?.trim() && data.site === 'arbeitsagentur' && data.sourceRef) {
+      const { fetchBaDescription } = await import('./sources/arbeitsagentur.ts')
+      data.description = await fetchBaDescription(data.sourceRef)
+    }
 
     const [inserted] = await db.insert(schema.jobs).values({
-      company: data.company,
+      company,
       companyId,
+      viaCompanyId,
       role: data.title,
       jobUrl,
-      sourceUrl: jobUrl,
+      sourceUrl,
       location: data.location,
       country: loc.country || null,
       state: loc.state || null,
@@ -78,7 +122,23 @@ export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
       activityStatus: 'New',
       applicationStatus: 'Not Applied',
       searchedAt: now,
+      sourceRef: data.sourceRef ?? null,
+      salaryMin: data.salaryMin ?? null,
+      salaryMax: data.salaryMax ?? null,
+      salaryCurrency: data.salaryCurrency ?? null,
+      employmentType: data.employmentType ?? null,
+      fixedTermMonths: data.fixedTermMonths ?? null,
+      homeOffice: data.homeOffice ?? null,
+      adLanguage: data.adLanguage ?? null,
     }).returning()
+
+    await db.insert(schema.jobEvents).values({
+      jobId: inserted!.id,
+      type: 'saved',
+      at: now,
+      notes: `Saved from ${data.site}`,
+      source: 'system',
+    })
 
     if (data.description?.trim()) {
       const parsed = parseJobDescription(data.description)
@@ -101,11 +161,11 @@ export const addJobBoardResultToTracker = createServerFn({ method: 'POST' })
     try {
       await ensureJobSearchTab()
       await appendToJobSearchTab([{
-        company: data.company,
+        company,
         role: data.title,
         platform: data.site,
         jobUrl,
-        sourceUrl: jobUrl,
+        sourceUrl,
         country: loc.country,
         state: loc.state,
         city: loc.city,

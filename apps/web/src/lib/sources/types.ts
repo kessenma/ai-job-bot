@@ -14,6 +14,10 @@ export interface SourceQuery {
   limit: number
   /** Only for multi-site sources (JobSpy): which of its sites to use. */
   sites?: string[]
+  /** Leave out ads from recruiting and staffing agencies. */
+  hideAgencies?: boolean
+  /** Only ads written in English. */
+  englishOnly?: boolean
 }
 
 export type SourceGroup = 'germany' | 'remote' | 'companies' | 'scraped' | 'paid'
@@ -42,4 +46,6 @@ export interface JobSourceInfo {
   group: SourceGroup
   scraped: boolean
   defaultOn: boolean
+  /** Sub-sites the app can pick (JobSpy only). */
+  sites?: string[]
 }

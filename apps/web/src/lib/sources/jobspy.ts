@@ -4,7 +4,7 @@ import type { JobSource } from './types.ts'
 const JOBSPY_URL = process.env.JOBSPY_SERVICE_URL || 'http://localhost:8085'
 
 /** Sites the JobSpy service scrapes. The phone and web app send these ids as "sites". */
-export const JOBSPY_SITES = ['indeed', 'linkedin', 'glassdoor', 'google', 'zip_recruiter', 'bayt', 'naukri']
+export const JOBSPY_SITES = ['indeed', 'linkedin', 'glassdoor', 'google', 'zip_recruiter']
 
 export const jobspy: JobSource = {
   id: 'jobspy',
