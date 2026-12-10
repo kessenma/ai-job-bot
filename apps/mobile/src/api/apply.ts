@@ -41,10 +41,26 @@ export interface SearchOptions {
   resultsWanted?: number
   hoursOld?: number
   country?: string
+  hideAgencies?: boolean
+  englishOnly?: boolean
+}
+
+export interface JobSourceInfo {
+  id: string
+  label: string
+  group: 'germany' | 'remote' | 'companies' | 'scraped' | 'paid'
+  scraped: boolean
+  defaultOn: boolean
+  /** Sub-sites (JobSpy: indeed, linkedin, …). */
+  sites?: string[]
+}
+
+export function listJobSources() {
+  return call<JobSourceInfo[]>('listJobSources')
 }
 
 export function searchJobBoards(options: SearchOptions) {
-  return runTask<{ results: JobSpyResult[]; total: number }>('searchMultiBoard', options)
+  return runTask<{ results: JobSpyResult[]; total: number; errors?: Record<string, string> }>('searchMultiBoard', options)
 }
 
 export function addToTracker(result: JobSpyResult) {
@@ -55,6 +71,17 @@ export function addToTracker(result: JobSpyResult) {
     location: result.location,
     site: result.site,
     description: result.description ?? null,
+    applyUrl: result.applyUrl ?? null,
+    sourceUrl: result.sourceUrl ?? null,
+    sourceRef: result.sourceRef ?? null,
+    salaryMin: result.salaryMin,
+    salaryMax: result.salaryMax,
+    salaryCurrency: result.salaryCurrency,
+    employmentType: result.employmentType ?? null,
+    fixedTermMonths: result.fixedTermMonths ?? null,
+    homeOffice: result.homeOffice ?? null,
+    adLanguage: result.adLanguage ?? null,
+    agency: result.agency ?? false,
   })
 }
 

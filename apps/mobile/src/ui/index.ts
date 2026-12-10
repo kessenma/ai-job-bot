@@ -1,4 +1,5 @@
 export { alert, confirm, errorMessage, prompt } from './alert'
+export { Badge, type BadgeTone } from './Badge'
 export { Button } from './Button'
 export { Card } from './Card'
 export { Chip } from './Chip'
