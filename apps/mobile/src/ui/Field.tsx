@@ -1,3 +1,4 @@
+import { Platform } from 'nitro-ui-core'
 import { Text, TextInput, View } from 'nitro-ui-renderer'
 import { useTheme } from './theme'
 
@@ -24,7 +25,8 @@ export function Field({ label, placeholder, defaultValue, onChange }: FieldProps
         defaultValue={defaultValue}
         onTextChanged={change => onChange(change.text)}
         layout={{ paddingVertical: 10, paddingHorizontal: 12, borderWidth: 1 }}
-        style={{ background: theme.inputBg, borderColor: theme.border, cornerRadius: 8 }}
+        // NitroUI 0.4 draws Android input text in black with no color prop, so the box stays light there.
+        style={{ background: Platform.OS === 'android' ? '#f0f1f3' : theme.inputBg, borderColor: theme.border, cornerRadius: 8 }}
       />
     </View>
   )
