@@ -22,6 +22,19 @@ import {
   setWatchKeywords,
   updateCompany,
 } from './companies.api.ts'
+import {
+  addJobNote,
+  getContact,
+  getFollowUps,
+  getJobDetail,
+  listContacts,
+  logOutreach,
+  mergeJobs,
+  revealClient,
+  saveContact,
+  setFollowUp,
+  setJobStatus,
+} from './contacts.api.ts'
 import { createTask, getTask } from './mobile-tasks.server.ts'
 
 /**
@@ -61,6 +74,17 @@ export const MOBILE_FUNCTIONS: Record<string, AnyServerFn> = {
   addFeedItemToTracker,
   getWatchKeywords,
   setWatchKeywords,
+  listContacts,
+  getContact,
+  saveContact,
+  setFollowUp,
+  getFollowUps,
+  logOutreach,
+  revealClient,
+  mergeJobs,
+  setJobStatus,
+  addJobNote,
+  getJobDetail,
   markReviewed,
   dismissError,
   // Screenshots are large base64 images; the phone gets the list without them.

@@ -46,6 +46,16 @@ Only you can check:
 - [ ] After a day or two: does "New at watched companies" show the right openings? Adjust Settings → Job search → keywords.
 - [ ] Companies → Agencies after saving an agency ad from Find.
 
+## Phase 3: recruiters
+
+Automatic (10 Dec):
+- e2e_recruiters 19/19: pitch with an unnamed client, agency saved, follow-ups, named client, reveal by another spelling, merge offer and merge, timeline order, status and note, in-house recruiter, empty role refused
+
+Only you can check:
+- [ ] Log a real recruiter message you got recently. Is the form quick enough on the phone? Anything missing (e.g. day rate for freelance roles)?
+- [ ] "Client named? Add it" on one of them, and whether the merge question makes sense.
+- [ ] Follow-up reminders show at the top of Jobs. There's no push notification yet, only that list.
+
 ## Found along the way (not fixed)
 
 - NitroUI 0.4 on Android: one-line labels in wrapping rows are measured too narrow ("Rea…"). Chips and badges work around it with a minimum width; other one-line texts may still be cut.
