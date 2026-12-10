@@ -1,12 +1,6 @@
-import { Platform } from 'nitro-ui-core'
 import { Text, View } from 'nitro-ui-renderer'
 import { useTheme } from './theme'
-
-// One-line text. On Android NitroUI 0.4 measures short labels in wrapping rows too narrow and cuts them
-// ("Rea…", "30 resul…"), so the label gets a minimum width from its length there.
-const ONE_LINE = Platform.OS === 'ios' ? ({ numberOfLines: 1, iosRenderer: 'core-text' } as const) : {}
-const minWidth = (label: string, fontSize: number) =>
-  Platform.OS === 'android' ? { minWidth: Math.ceil(label.length * fontSize * 0.6) + 2 } : {}
+import { ONE_LINE, labelMinWidth as minWidth } from './oneLine'
 
 export type BadgeTone = 'neutral' | 'good' | 'warn' | 'info'
 

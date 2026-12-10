@@ -20,6 +20,8 @@ import { CompaniesScreen } from './screens/CompaniesScreen'
 import { CompanyScreen } from './screens/CompanyScreen'
 import { ContactScreen } from './screens/ContactScreen'
 import { LogOutreachScreen } from './screens/LogOutreachScreen'
+import { InterviewFormScreen } from './screens/InterviewFormScreen'
+import type { Interview } from './api/contacts'
 import { refreshNews, useNews } from './lib/news'
 import { ConnectScreen } from './screens/ConnectScreen'
 import { EmailScanScreen } from './screens/EmailScanScreen'
@@ -30,13 +32,14 @@ import { SettingsScreen } from './screens/SettingsScreen'
 import { SheetsScreen } from './screens/SheetsScreen'
 
 type Tabs = { JobsTab: undefined; FindTab: undefined; CompaniesTab: undefined; ApplyTab: undefined; SettingsTab: undefined }
-export type CompaniesStack = { Companies: undefined; Company: { id: number }; Contact: { id: number }; JobDetail: { id?: number; job?: JobLead }; LogOutreach: { contactId?: number } | undefined }
+export type CompaniesStack = { Companies: undefined; Company: { id: number }; Contact: { id: number }; JobDetail: { id?: number; job?: JobLead }; LogOutreach: { contactId?: number } | undefined; InterviewForm: { jobId: number; interview?: Interview } }
 export type JobsStack = {
   Jobs: undefined
   JobDetail: { id?: number; job?: JobLead }
   LogOutreach: { contactId?: number } | undefined
   Contact: { id: number }
   Company: { id: number }
+  InterviewForm: { jobId: number; interview?: Interview }
 }
 type SettingsStack = { Settings: undefined; EmailScan: undefined; Sheets: undefined }
 
@@ -55,6 +58,7 @@ function JobsTab() {
       <JobsNav.Screen name="LogOutreach" component={LogOutreachScreen} options={{ title: 'Recruiter reached out' }} />
       <JobsNav.Screen name="Contact" component={ContactScreen} options={{ title: 'Contact' }} />
       <JobsNav.Screen name="Company" component={CompanyScreen} options={{ title: 'Company' }} />
+      <JobsNav.Screen name="InterviewForm" component={InterviewFormScreen} options={{ title: 'Interview' }} />
     </JobsNav.Navigator>
   )
 }
@@ -75,6 +79,7 @@ function CompaniesTab() {
       <CompaniesNav.Screen name="Contact" component={ContactScreen} options={{ title: 'Contact' }} />
       <CompaniesNav.Screen name="JobDetail" component={JobDetailScreen} options={{ title: 'Job' }} />
       <CompaniesNav.Screen name="LogOutreach" component={LogOutreachScreen} options={{ title: 'Recruiter reached out' }} />
+      <CompaniesNav.Screen name="InterviewForm" component={InterviewFormScreen} options={{ title: 'Interview' }} />
     </CompaniesNav.Navigator>
   )
 }

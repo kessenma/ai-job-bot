@@ -1,6 +1,7 @@
 import { Text, View } from 'nitro-ui-renderer'
 import { Pressable } from './Pressable'
 import { Spinner } from './Spinner'
+import { ONE_LINE, labelMinWidth } from './oneLine'
 import { useTheme } from './theme'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -41,7 +42,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading,
         <Spinner size={6} color={color} />
       ) : (
         <View>
-          <Text color={color} fontSize={small ? 13 : 15} fontWeight="semibold" numberOfLines={1} iosRenderer="core-text">
+          <Text color={color} fontSize={small ? 13 : 15} fontWeight="semibold" textAlign="center" layout={labelMinWidth(title, small ? 13 : 15, true)} {...ONE_LINE}>
             {title}
           </Text>
         </View>

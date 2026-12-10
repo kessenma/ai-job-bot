@@ -35,6 +35,7 @@ import {
   setFollowUp,
   setJobStatus,
 } from './contacts.api.ts'
+import { addInterview, getInterviewCalendar, getUpcomingInterviews, setInterviewOutcome, updateInterview } from './interviews.api.ts'
 import { createTask, getTask } from './mobile-tasks.server.ts'
 
 /**
@@ -85,6 +86,11 @@ export const MOBILE_FUNCTIONS: Record<string, AnyServerFn> = {
   setJobStatus,
   addJobNote,
   getJobDetail,
+  addInterview,
+  updateInterview,
+  setInterviewOutcome,
+  getUpcomingInterviews,
+  getInterviewCalendar,
   markReviewed,
   dismissError,
   // Screenshots are large base64 images; the phone gets the list without them.

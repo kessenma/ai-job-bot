@@ -56,9 +56,19 @@ Only you can check:
 - [ ] "Client named? Add it" on one of them, and whether the merge question makes sense.
 - [ ] Follow-up reminders show at the top of Jobs. There's no push notification yet, only that list.
 
+## Phase 4: interviews
+
+Automatic (10 Dec):
+- e2e_interviews 10/10: add sets Interviewing, upcoming list, move, calendar link and .ics, past interview waits for an outcome, passed, cancelled, rejected sets the job to Rejected, timeline, bad time refused
+
+Only you can check:
+- [ ] "Add to calendar" on a real interview: does it open Google Calendar with the right time (your phone's time zone)?
+- [ ] The day chips cover two weeks. Is that enough, or do you need a date picker?
+- [ ] iPhone: the outcome question shows four buttons (Android shows a list).
+
 ## Found along the way (not fixed)
 
-- NitroUI 0.4 on Android: one-line labels in wrapping rows are measured too narrow ("Rea…"). Chips and badges work around it with a minimum width; other one-line texts may still be cut.
+- NitroUI 0.4 on Android: one-line labels are laid out too narrow ("Rea…", "A recruiter reached o…"). Chips, badges and buttons work around it with a minimum width (`apps/mobile/src/ui/oneLine.ts`); other one-line texts may still be cut.
 - NitroUI 0.4 on Android: `TextInput` text is always black, and there's no color prop.
 - New SVG tab icons need a new app build on Android (the dev server doesn't deliver them).
 - The phone locks after the 10-minute test timeout during long runs; `px.py start` unlocks it again.

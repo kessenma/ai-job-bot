@@ -24,13 +24,20 @@ class HybridDialogs : HybridDialogsSpec() {
       }
       val builder = AlertDialog.Builder(activity)
       if (title.isNotEmpty()) builder.setTitle(title)
-      if (message.isNotEmpty()) builder.setMessage(message)
-      // Android shows at most three buttons: positive (last), negative (cancel style), neutral.
       val cancelIndex = choices.indexOfFirst { it.style == DialogButtonStyle.CANCEL }
       val others = choices.indices.filter { it != cancelIndex }
       if (cancelIndex >= 0) builder.setNegativeButton(choices[cancelIndex].text) { _, _ -> settle(cancelIndex) }
-      others.lastOrNull()?.let { i -> builder.setPositiveButton(choices[i].text) { _, _ -> settle(i) } }
-      others.dropLast(1).lastOrNull()?.let { i -> builder.setNeutralButton(choices[i].text) { _, _ -> settle(i) } }
+      if (others.size > 2) {
+        // More choices than Android's three dialog buttons: show them as a list. A list dialog
+        // can't also show a message, so the message goes into the title.
+        if (message.isNotEmpty()) builder.setTitle(if (title.isNotEmpty()) "$title\n$message" else message)
+        builder.setItems(others.map { choices[it].text }.toTypedArray()) { _, which -> settle(others[which]) }
+      } else {
+        if (message.isNotEmpty()) builder.setMessage(message)
+        // Positive (last), negative (cancel style), neutral.
+        others.lastOrNull()?.let { i -> builder.setPositiveButton(choices[i].text) { _, _ -> settle(i) } }
+        others.dropLast(1).lastOrNull()?.let { i -> builder.setNeutralButton(choices[i].text) { _, _ -> settle(i) } }
+      }
       builder.setOnCancelListener { settle(if (cancelIndex >= 0) cancelIndex else choices.size - 1) }
       builder.show()
     }
