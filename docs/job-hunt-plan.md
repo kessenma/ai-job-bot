@@ -213,7 +213,11 @@ Each phase: server functions + phone screens, tested with an end-to-end script a
 - [ ] Recruiter emails become `job_events` and update the contact's last contact.
 - [ ] "Paste the message" → LLM fills in the outreach form.
 
-## Open questions (each has a default)
+## Decisions from Kyle (9 Dec 2026)
+
+All open questions below: **keep the defaults**. Build phase by phase, testing on the Pixel.
+
+## Open questions (answered: defaults kept)
 
 | # | Question | Default |
 |---|---|---|
@@ -248,4 +252,4 @@ Each phase: server functions + phone screens, tested with an end-to-end script a
 | 5 — Web views | not started |
 | 6 — Gmail and Sheets | waiting on the Google Cloud project |
 
-**Next task:** answer the open questions (or keep the defaults), then Phase 0.
+**Next task:** Phase 0.
