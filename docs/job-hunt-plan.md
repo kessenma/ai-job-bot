@@ -172,14 +172,19 @@ Each phase: server functions + phone screens, tested with an end-to-end script a
 
 ### Phase 1: German sources in Find
 
-- [ ] BA Jobsuche source: search with `was`, `wo`, `umkreis`, `veroeffentlichtseit`, `arbeitszeit`, plus German and English terms. Detail call for the description when adding.
-- [ ] Arbeitnow feed: hourly poll into `job_feed_items`, searched locally.
-- [ ] Himalayas: `country=DE`, remote.
-- [ ] Badges: salary, agency, fixed-term, home office, ad language, Blue Card (if Q1 says so). Title cleanup of (m/w/d).
-- [ ] Dedupe across sources; "Add" saves the description, salary, employment type and `source_ref`.
-- [ ] `listJobSources` server function; Find builds its chips from it. Default chips: Arbeitsagentur, Arbeitnow, Remote.
-- [ ] Rename the tab to Find. Move Sheets under Settings.
-- **Done when:** on the Pixel, "React Native" in Germany shows BA and Arbeitnow results with badges, and adding one keeps its description and salary.
+- [x] Arbeitsagentur source (`sources/arbeitsagentur.ts`): `was`, `wo`, `umkreis`, `veroeffentlichtseit`; German and English terms ("Developer" ↔ "Entwickler"); agency ads found with the `pav=true` and `zeitarbeit=true` filters (both verified live 9 Dec); "Hide agencies" sends `pav=false&zeitarbeit=false`. Full text from `/pc/v4/jobdetails/{base64(refnr)}` when a job is added without one. 1 h cache, requests one after another.
+- [x] Arbeitnow feed (`sources/arbeitnow.ts`): up to 5 pages polled into `job_feed_items` when older than an hour (on search, no timer); postings that disappear are marked expired.
+- [x] Himalayas (`sources/himalayas.ts`): `country=DE`, up to 3 pages, expired ads dropped.
+- [x] Badges: salary, Blue Card (✓ / ? / below, toggle in Settings), permanent / fixed-term with months, home office / remote, agency, ad language. Titles without (m/w/d), :in, *in.
+- [x] Dedupe across sources (apply URL, then company + title + city), "also on"; newest first.
+- [x] "Add" keeps description, salary, contract, home office, language and reference; agency ads save the agency (`via_company_id`) and "Client of <agency>" as the company; a `saved` event starts the job's timeline.
+- [x] `listJobSources`; Find builds its chips from it. Scraped boards are listed separately; the country picker only shows when one is picked.
+- [x] Tab renamed to Find. Sheets moved under Settings.
+- **Done when:** ✅ 9 Dec. On the Pixel (fake sources) "React Native" showed Arbeitsagentur, Arbeitnow and Himalayas results with badges, the Northwind ad merged with its Arbeitnow copy, and adding the Himalayas ad saved salary, contract and language. Live check against the real APIs (script, not the phone): Arbeitsagentur 30 results in 0.9 s with 6 agency ads tagged, Himalayas 30, Arbeitnow 5 of ~1,500 polled.
+
+Notes:
+- Arbeitnow also lists UK and French jobs; Find shows their location but doesn't hide them.
+- Language detection is a word count. BA list entries have no text, so their language comes from the title only and is often unknown.
 
 ### Phase 2: companies and watchlist
 
@@ -247,11 +252,11 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 | Phase | Status |
 |---|---|
 | 0 — Groundwork | done (9 Dec) |
-| 1 — German sources | not started |
+| 1 — German sources | done (9 Dec) |
 | 2 — Companies and watchlist | not started |
 | 3 — Recruiters | not started |
 | 4 — Interviews | not started |
 | 5 — Web views | not started |
 | 6 — Gmail and Sheets | waiting on the Google Cloud project |
 
-**Next task:** Phase 1.
+**Next task:** Phase 2.

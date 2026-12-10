@@ -3,7 +3,9 @@ import { Linking } from 'nitro-ui-core'
 import { Text, View } from 'nitro-ui-renderer'
 import { dryRun } from '../api/apply'
 import type { JobLead } from '../lib/shared'
-import { Button, Card, Screen, alert, errorMessage, useTheme } from '../ui'
+import { jobBadges } from '../lib/jobBadges'
+import { loadPrefs } from '../lib/prefs'
+import { Badge, Button, Card, Screen, alert, errorMessage, useTheme } from '../ui'
 
 function Row({ label, value }: { label: string; value: string | null | undefined }) {
   const theme = useTheme()
@@ -25,6 +27,7 @@ export function JobDetailScreen({ route }: { route: { params: { job: JobLead } }
   const { job } = route.params
   const [busy, setBusy] = useState(false)
   const url = job.jobUrl || job.sourceUrl || ''
+  const badges = jobBadges({ ...job, agency: job.viaCompanyId != null && job.companyId == null }, loadPrefs())
 
   async function startDryRun() {
     setBusy(true)
@@ -48,6 +51,13 @@ export function JobDetailScreen({ route }: { route: { params: { job: JobLead } }
           {job.company}
         </Text>
       </View>
+      {badges.length ? (
+        <View layout={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {badges.map(badge => (
+            <Badge key={badge.label} label={badge.label} tone={badge.tone} />
+          ))}
+        </View>
+      ) : null}
       <Card>
         <Row label="Location" value={job.location} />
         <Row label="Status" value={job.applicationStatus} />

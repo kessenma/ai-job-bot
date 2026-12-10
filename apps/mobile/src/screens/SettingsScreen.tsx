@@ -4,7 +4,8 @@ import { Text, View } from 'nitro-ui-renderer'
 import { disconnectGoogle, getGmailStatus } from '../api/gmail'
 import { getSession, signOut } from '../api/rpc'
 import { deleteLlmModel, getLlmHealth, getLlmModels, switchLlmModel, type ModelStatusInfo } from '../api/llm'
-import { Button, Card, Pressable, Screen, alert, confirm, errorMessage, useTheme, type Theme } from '../ui'
+import { loadPrefs, savePrefs } from '../lib/prefs'
+import { Button, Card, Chip, Pressable, Screen, alert, confirm, errorMessage, useTheme, type Theme } from '../ui'
 
 const MODEL_URLS: Record<string, string> = {
   '1b': 'https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF',
@@ -64,8 +65,15 @@ function statusColor(theme: Theme, model: ModelStatusInfo): string {
   return theme.textMuted
 }
 
-export function SettingsScreen({ onOpenEmailScan }: { onOpenEmailScan?: () => void }) {
+export function SettingsScreen({ onOpenEmailScan, onOpenSheets }: { onOpenEmailScan?: () => void; onOpenSheets?: () => void }) {
   const theme = useTheme()
+  const [prefs, setPrefs] = useState(loadPrefs)
+
+  function toggleBlueCard() {
+    const next = { ...prefs, blueCardCheck: !prefs.blueCardCheck }
+    savePrefs(next)
+    setPrefs(next)
+  }
   const [authStatus, setAuthStatus] = useState({ configured: false, authenticated: false })
   const [llmConnected, setLlmConnected] = useState(false)
   const [models, setModels] = useState<ModelStatusInfo[]>([])
@@ -140,6 +148,15 @@ export function SettingsScreen({ onOpenEmailScan }: { onOpenEmailScan?: () => vo
 
   return (
     <Screen>
+      <Card title="Job search">
+        <Text color={theme.textMuted} fontSize={14}>
+          Mark whether an ad's salary meets the EU Blue Card minimum (€45,934 a year for IT jobs in 2026).
+        </Text>
+        <View layout={{ flexDirection: 'row' }}>
+          <Chip label={prefs.blueCardCheck ? 'Blue Card check on' : 'Blue Card check off'} active={prefs.blueCardCheck} onPress={toggleBlueCard} />
+        </View>
+      </Card>
+
       <Card title="Google API">
         <View>
           <Row
@@ -163,10 +180,11 @@ export function SettingsScreen({ onOpenEmailScan }: { onOpenEmailScan?: () => vo
         )}
       </Card>
 
-      <Card title="Email">
+      <Card title="Sheets and email">
         <Text color={theme.textMuted} fontSize={14}>
-          Check Gmail for replies from companies you applied to.
+          Import jobs from your Google Sheet, and check Gmail for replies from companies you applied to.
         </Text>
+        <Button title="Google Sheets" variant="secondary" onPress={() => onOpenSheets?.()} />
         <Button title="Scan email" variant="secondary" onPress={() => onOpenEmailScan?.()} />
       </Card>
 

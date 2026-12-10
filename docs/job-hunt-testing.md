@@ -22,6 +22,22 @@ Automatic (9 Dec):
 Only you can check:
 - [ ] After the deploy, the production database still opens and your jobs are all there (the new tables and columns are added on start).
 
+## Phase 1: German sources
+
+Automatic (9 Dec):
+- e2e_german_sources 20/20 (fake Arbeitsagentur, Arbeitnow, Himalayas): badges, merge across sources, agency tagging, hide agencies, English only, unknown source reported, add keeps details, agency ad saves the agency
+- Earlier suites still pass: e2e_mobile_api 13/13, e2e_tasks 10/10, e2e_search 2/2
+- Live APIs (script): Arbeitsagentur 30 results with 6 agency ads tagged, Himalayas 30, Arbeitnow 5
+
+Only you can check:
+- [ ] Find → "React Native" (and your other titles) with the real sources on the production server. Are the results useful? Too many agencies?
+- [ ] Open an Arbeitsagentur ad from "via Arbeitsagentur ↗" and from "Open ad" (one goes to the BA page, the other to the employer when there is one).
+- [ ] Blue Card badge: does "€70–75k · Blue Card ✓" match what you expect? Turn it off in Settings → Job search if you don't need it.
+- [ ] Text fields on Android are light boxes in dark mode now (NitroUI can't color Android input text yet). OK?
+
 ## Found along the way (not fixed)
+
+- NitroUI 0.4 on Android: one-line labels in wrapping rows are measured too narrow ("Rea…"). Chips and badges work around it with a minimum width; other one-line texts may still be cut.
+- NitroUI 0.4 on Android: `TextInput` text is always black, and there's no color prop.
 
 - The Sheets import skips a sheet row that has no job URL whenever *any* job at the same company already exists (`importJobsFromSheet` in `apps/web/src/lib/sheets.server.ts`). Two different roles at one company without URLs → only the first is imported.

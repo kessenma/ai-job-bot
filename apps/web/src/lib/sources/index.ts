@@ -1,11 +1,15 @@
 import type { JobSpyResult } from '#/lib/types.ts'
 import type { JobSource, JobSourceInfo, SourceQuery } from './types.ts'
 import { jobspy } from './jobspy.ts'
+import { arbeitsagentur } from './arbeitsagentur.ts'
+import { arbeitnow } from './arbeitnow.ts'
+import { himalayas } from './himalayas.ts'
+import { dedupeResults } from './util.ts'
 
 export type { JobSource, JobSourceInfo, SourceQuery } from './types.ts'
 
 /** Every job source the server knows. Order = order of chips in the app. */
-const SOURCES: JobSource[] = [jobspy]
+const SOURCES: JobSource[] = [arbeitsagentur, arbeitnow, himalayas, jobspy]
 
 function available(source: JobSource): boolean {
   return !source.needsKey || !!process.env[source.needsKey]
@@ -23,6 +27,7 @@ export function listSources(): JobSourceInfo[] {
     group: s.group,
     scraped: !!s.scraped,
     defaultOn: !!s.defaultOn,
+    ...(s.sites ? { sites: s.sites } : {}),
   }))
 }
 
@@ -73,6 +78,14 @@ export async function searchSources(ids: string[], query: SourceQuery): Promise<
     if (s.status === 'fulfilled') results.push(...s.value)
     else errors[id] = s.reason instanceof Error ? s.reason.message : String(s.reason)
   })
+  if (plan.length > 1 || plan[0]!.source.id !== 'jobspy') {
+    let merged = dedupeResults(results)
+    if (query.hideAgencies) merged = merged.filter((r) => !r.agency)
+    if (query.englishOnly) merged = merged.filter((r) => r.adLanguage !== 'de')
+    // Newest first across sources; undated last.
+    merged.sort((a, b) => (b.datePosted ?? '').localeCompare(a.datePosted ?? ''))
+    results.splice(0, results.length, ...merged)
+  }
   if (results.length === 0 && settled.every((s) => s.status === 'rejected')) {
     // Keep the old single-source behaviour: one failing source fails the search with its message.
     const first = settled[0] as PromiseRejectedResult

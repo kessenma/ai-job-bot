@@ -18,3 +18,11 @@ This app is a job bot application bot meant to automate searching for, scraping 
 - The phone calls `POST /api/mobile/fn/<name>` and `POST /api/mobile/task/<name>`. Only functions listed in `apps/web/src/lib/mobile-api.server.ts` are reachable.
 - To give the phone a new feature, add the existing server function to `MOBILE_FUNCTIONS` (fast) or `MOBILE_TASKS` (slow work the phone polls), then call it from `apps/mobile/src/api/`.
 - Plan and status: `docs/mobile-app-plan.md`. Testing notes: `docs/mobile-app-testing.md`.
+
+## Job sources
+
+- Job searches go through `apps/web/src/lib/sources/` (one file per source, registry in `index.ts`). Arbeitsagentur, Arbeitnow and Himalayas are on by default; JobSpy (Indeed, LinkedIn, …) is listed as scraped.
+- Feed sources (Arbeitnow, watched companies) are polled into `job_feed_items` when they're stale, not on a timer.
+- Plan: `docs/job-hunt-plan.md`. Research and terms of each source: `docs/job-sources.md`. Testing: `docs/job-hunt-testing.md`.
+- Test on Kyle's Pixel with `scripts/pixel/px.py` against `scripts/mobile-e2e/dev-server.sh` (fake sources from `fake_services.py`).
+

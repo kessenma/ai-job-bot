@@ -29,6 +29,9 @@ describe('cleanJobTitle', () => {
     ['Product Designer / Design Engineer (w/m/d)', 'Product Designer / Design Engineer'],
     ['Senior Engineer (all genders)', 'Senior Engineer'],
     ['Entwickler*in Mobile', 'Entwickler Mobile'],
+    ['Full-Stack Entwickler:in', 'Full-Stack Entwickler'],
+    ['Softwareentwickler/in Java', 'Softwareentwickler Java'],
+    ['Berlin Office Lead', 'Berlin Office Lead'],
     ['Mobile Developer', 'Mobile Developer'],
   ])('%s', (title: string, clean: string) => {
     expect(cleanJobTitle(title)).toBe(clean)
