@@ -207,9 +207,11 @@ Notes:
 
 ### Phase 4: interviews
 
-- [ ] Add, edit and cancel an interview; Jobs → Upcoming; "How did it go?"; status updates.
-- [ ] `.ics` share.
-- **Done when:** an interview added on the Pixel shows under Upcoming, can be shared to the calendar, and its outcome updates the job.
+- [x] Add, edit and cancel interviews on a job: stage (screening call, technical, take-home, team, final, trial day), day chips for the next two weeks plus a time, length, video / phone / on site, link or address, preparation notes. Adding one sets the job to "Interviewing".
+- [x] Jobs → upcoming interviews (next 14 days) and "How did it go?" for past ones. Passed / rejected / withdrew, with optional notes; rejected and withdrew update the job's status. Everything lands in the timeline (scheduled, moved, cancelled, outcome).
+- [x] Calendar: **"Add to calendar" opens a Google Calendar event link** instead of sharing an `.ics` file. NitroUI 0.4 has no share sheet, and a new native share module wasn't worth it yet. The server also builds the `.ics` text (`getInterviewCalendar`), ready for a share sheet or a web download later.
+- [x] Android dialogs with more than three choices show a list (the outcome question has four).
+- **Done when:** ✅ 10 Dec. On the Pixel: added a technical interview earlier today, answered "How did it go?" → Passed with a note, added a final interview tomorrow, and it showed at the top of Jobs. e2e_interviews 10/10.
 
 ### Phase 5: web views
 
@@ -257,8 +259,8 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 | 1 — German sources | done (9 Dec) |
 | 2 — Companies and watchlist | done (10 Dec) |
 | 3 — Recruiters | done (10 Dec) |
-| 4 — Interviews | not started |
+| 4 — Interviews | done (10 Dec) |
 | 5 — Web views | not started |
 | 6 — Gmail and Sheets | waiting on the Google Cloud project |
 
-**Next task:** Phase 4.
+**Next task:** Phase 5.
