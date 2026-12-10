@@ -161,12 +161,14 @@ Each phase: server functions + phone screens, tested with an end-to-end script a
 
 ### Phase 0: groundwork (no visible change)
 
-- [ ] Pixel test tooling in `scripts/pixel/`: build and install the debug app, `adb reverse` for the dev servers, tap by text, screenshot. Uses `~/bin/hermes-android unlock/done`.
-- [ ] Decide the local test server for the Pixel. Default: the web Docker image with `HTTPS_PORT` (pairing works as in production), plus `adb reverse tcp:3443`. Check Android allows this.
-- [ ] `apps/web/src/lib/sources/` registry; move JobSpy behind it, so `searchMultiBoard` behaves exactly as today.
-- [ ] Tables `companies`, `contacts`, `interviews`, `job_events`, `job_feed_items` and the new `jobs` columns, in all three places (F6). Backfill `companies` from distinct `jobs.company`.
-- [ ] Check the Sheets import keeps the new columns.
-- **Done when:** all existing e2e scripts pass, and the Pixel runs the debug app against the local server.
+- [x] Pixel test tooling: `scripts/pixel/px.py` (start/done, install, launch, texts, tap, type, clear, shot, wait). Uses `~/bin/hermes-android unlock/done`.
+- [x] Local test server for the Pixel: the **web dev server on 3010** with a scratch `DATA_DIR`, reached through `adb reverse`; the debug app signs in with the password at `http://localhost:3010` (debug builds allow plain HTTP). Pairing over HTTPS was already checked against production, so the Docker image isn't needed for day-to-day tests.
+- [x] `apps/web/src/lib/sources/` registry (`types.ts`, `jobspy.ts`, `index.ts`); `searchMultiBoard` calls `searchSources`. JobSpy site ids work as before; failures of one source come back in `errors` instead of failing the search (unless every source failed, as before).
+- [x] Tables `companies`, `contacts`, `interviews`, `job_events`, `job_feed_items` and 12 new `jobs` columns, in all five files (F6). `scripts/migrate-check.mjs` passes.
+- [x] Company names: `packages/shared/src/companies.ts` (`companyNameKey`, `cleanJobTitle`, `isKnownAgency`), with `bun test` tests.
+- [x] Jobs link to companies: `addJobBoardResultToTracker` sets `company_id`; the Sheets import runs `linkJobsToCompanies()` (skips jobs with an agency and no known client).
+- [x] Sheets import keeps the new columns: it only inserts new rows and skips existing ones, so nothing is overwritten.
+- **Done when:** all existing e2e scripts pass, and the Pixel runs the debug app against the local server. ✅ 9 Dec: e2e_mobile_api 13/13, e2e_tasks 10/10, e2e_search 2/2; Pixel signed in to `http://localhost:3010` and listed the test jobs.
 
 ### Phase 1: German sources in Find
 
@@ -228,7 +230,7 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 | Q5 | Which job titles? | One saved search, "React Native" + "Mobile Developer", in German and English. Editable in Settings. |
 | Q6 | How often to check watched companies? | Daily at 07:00 server time. |
 | Q7 | Keep the Apply tab (auto-apply queue)? | Yes, unchanged. |
-| Q8 | Test server for the Pixel | Local Docker image with pairing (Phase 0). |
+| Q8 | Test server for the Pixel | Web dev server on 3010 via `adb reverse`, debug app with password sign-in (decided in Phase 0). |
 
 ## Rules for agents working on this
 
@@ -244,7 +246,7 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 
 | Phase | Status |
 |---|---|
-| 0 — Groundwork | not started |
+| 0 — Groundwork | done (9 Dec) |
 | 1 — German sources | not started |
 | 2 — Companies and watchlist | not started |
 | 3 — Recruiters | not started |
@@ -252,4 +254,4 @@ All open questions below: **keep the defaults**. Build phase by phase, testing o
 | 5 — Web views | not started |
 | 6 — Gmail and Sheets | waiting on the Google Cloud project |
 
-**Next task:** Phase 0.
+**Next task:** Phase 1.
