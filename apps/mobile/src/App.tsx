@@ -18,6 +18,8 @@ import { loadSession, type Session } from './lib/session'
 import { ApplyScreen } from './screens/ApplyScreen'
 import { CompaniesScreen } from './screens/CompaniesScreen'
 import { CompanyScreen } from './screens/CompanyScreen'
+import { ContactScreen } from './screens/ContactScreen'
+import { LogOutreachScreen } from './screens/LogOutreachScreen'
 import { refreshNews, useNews } from './lib/news'
 import { ConnectScreen } from './screens/ConnectScreen'
 import { EmailScanScreen } from './screens/EmailScanScreen'
@@ -28,8 +30,14 @@ import { SettingsScreen } from './screens/SettingsScreen'
 import { SheetsScreen } from './screens/SheetsScreen'
 
 type Tabs = { JobsTab: undefined; FindTab: undefined; CompaniesTab: undefined; ApplyTab: undefined; SettingsTab: undefined }
-export type CompaniesStack = { Companies: undefined; Company: { id: number } }
-export type JobsStack = { Jobs: undefined; JobDetail: { job: JobLead } }
+export type CompaniesStack = { Companies: undefined; Company: { id: number }; Contact: { id: number }; JobDetail: { id?: number; job?: JobLead }; LogOutreach: { contactId?: number } | undefined }
+export type JobsStack = {
+  Jobs: undefined
+  JobDetail: { id?: number; job?: JobLead }
+  LogOutreach: { contactId?: number } | undefined
+  Contact: { id: number }
+  Company: { id: number }
+}
 type SettingsStack = { Settings: undefined; EmailScan: undefined; Sheets: undefined }
 
 const Tab = createBottomTabNavigator<Tabs>()
@@ -44,6 +52,9 @@ function JobsTab() {
     <JobsNav.Navigator>
       <JobsNav.Screen name="Jobs" component={JobsScreen} options={{ title: 'Jobs' }} />
       <JobsNav.Screen name="JobDetail" component={JobDetailScreen} options={{ title: 'Job' }} />
+      <JobsNav.Screen name="LogOutreach" component={LogOutreachScreen} options={{ title: 'Recruiter reached out' }} />
+      <JobsNav.Screen name="Contact" component={ContactScreen} options={{ title: 'Contact' }} />
+      <JobsNav.Screen name="Company" component={CompanyScreen} options={{ title: 'Company' }} />
     </JobsNav.Navigator>
   )
 }
@@ -61,6 +72,9 @@ function CompaniesTab() {
     <CompaniesNav.Navigator>
       <CompaniesNav.Screen name="Companies" component={CompaniesScreen} options={{ title: 'Companies' }} />
       <CompaniesNav.Screen name="Company" component={CompanyScreen} options={{ title: 'Company' }} />
+      <CompaniesNav.Screen name="Contact" component={ContactScreen} options={{ title: 'Contact' }} />
+      <CompaniesNav.Screen name="JobDetail" component={JobDetailScreen} options={{ title: 'Job' }} />
+      <CompaniesNav.Screen name="LogOutreach" component={LogOutreachScreen} options={{ title: 'Recruiter reached out' }} />
     </CompaniesNav.Navigator>
   )
 }

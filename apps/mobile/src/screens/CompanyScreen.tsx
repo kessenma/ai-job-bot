@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Linking } from 'nitro-ui-core'
 import { Text, View } from 'nitro-ui-renderer'
-import { useNavigation } from 'nitro-ui-navigation'
+import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
 import {
   addFeedItemToTracker,
   checkCompanyNow,
@@ -13,7 +13,7 @@ import {
 } from '../api/companies'
 import { refreshNews } from '../lib/news'
 import { platformLabel } from '../lib/platforms'
-import { Button, Card, Chip, Screen, alert, confirm, errorMessage, prompt, useTheme } from '../ui'
+import { Button, Card, Chip, Pressable, Screen, alert, confirm, errorMessage, prompt, useTheme } from '../ui'
 
 function open(url: string | null | undefined) {
   if (url) Linking.openURL(url).catch(() => undefined)
@@ -58,7 +58,7 @@ export function RoleRow({ role, onAdded }: { role: FeedItem; onAdded?: () => voi
 
 export function CompanyScreen({ route }: { route: { params: { id: number } } }) {
   const theme = useTheme()
-  const navigation = useNavigation()
+  const navigation = useNavigation<StackNavigationProp<{ Contact: { id: number }; JobDetail: { id: number }; LogOutreach: undefined }>>()
   const { id } = route.params
   const [data, setData] = useState<CompanyDetail | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -68,7 +68,6 @@ export function CompanyScreen({ route }: { route: { params: { id: number } } }) 
     try {
       const detail = await getCompany(id)
       setData(detail)
-      navigation.setOptions({ title: detail.company.name })
     } catch (error) {
       await alert('Could not load company', errorMessage(error))
     }
@@ -189,14 +188,14 @@ export function CompanyScreen({ route }: { route: { params: { id: number } } }) 
           <Card title={c.kind === 'agency' ? 'Roles they pitched' : 'Tracked jobs'}>
             {data?.jobs.length ? (
               data.jobs.map(job => (
-                <View key={job.id} layout={{ gap: 2, paddingVertical: 6 }}>
+                <Pressable key={job.id} onPress={() => navigation.push('JobDetail', { id: job.id })} layout={{ gap: 2, paddingVertical: 6 }}>
                   <Text color={theme.text} fontSize={15}>
                     {job.role || 'Untitled role'}
                   </Text>
                   <Text color={theme.textMuted} fontSize={12}>
                     {[job.companyId == null && job.viaCompanyId === id ? `client not named${job.clientHint ? `: ${job.clientHint}` : ''}` : job.company, job.applicationStatus].filter(Boolean).join(' · ')}
                   </Text>
-                </View>
+                </Pressable>
               ))
             ) : (
               <Text color={theme.textMuted} fontSize={14}>
@@ -205,13 +204,16 @@ export function CompanyScreen({ route }: { route: { params: { id: number } } }) 
             )}
           </Card>
 
-          {data?.contacts.length ? (
+          {data?.contacts.length || c.kind === 'agency' ? (
             <Card title="People">
-              {data.contacts.map(person => (
-                <Text key={person.id} color={theme.text} fontSize={15}>
-                  {[person.name, person.email].filter(Boolean).join(' · ')}
-                </Text>
+              {(data?.contacts ?? []).map(person => (
+                <Pressable key={person.id} onPress={() => navigation.push('Contact', { id: person.id })} layout={{ paddingVertical: 6 }}>
+                  <Text color={theme.primaryLight} fontSize={15}>
+                    {`${person.name} ›`}
+                  </Text>
+                </Pressable>
               ))}
+              {c.kind === 'agency' ? <Button small variant="secondary" title="Log a pitch" onPress={() => navigation.push('LogOutreach', undefined)} /> : null}
             </Card>
           ) : null}
 

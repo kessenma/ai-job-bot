@@ -4,9 +4,13 @@ import { getJobs } from '../api/jobs'
 import { ATS_DIFFICULTY, type ATSPlatform, type JobLead } from '../lib/shared'
 import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
 import type { JobsStack } from '../App'
-import { CenteredSpinner, Chip, Pressable, errorMessage, useTheme, type Theme } from '../ui'
+import { getFollowUps } from '../api/contacts'
+import { day, relativeDay } from '../lib/dates'
+import { Button, CenteredSpinner, Chip, Pressable, errorMessage, useTheme, type Theme } from '../ui'
 
-const STATUS_FILTERS = ['all', 'ready', 'applied', 'follow-up', 'rejected'] as const
+type FollowUp = Awaited<ReturnType<typeof getFollowUps>>[number]
+
+const STATUS_FILTERS = ['all', 'recruiter', 'applied', 'interviewing', 'offer', 'rejected'] as const
 
 type Rows = { job: JobLead; empty: string }
 
@@ -22,7 +26,7 @@ function JobRow({ job }: { job: JobLead }) {
   const navigation = useNavigation<StackNavigationProp<JobsStack>>()
   return (
     <Pressable
-      onPress={() => navigation.push('JobDetail', { job })}
+      onPress={() => navigation.push('JobDetail', { id: job.id, job })}
       layout={{ marginHorizontal: 16, marginBottom: 8, padding: 14, gap: 3 }}
       style={{ background: theme.card, cornerRadius: 8 }}
     >
@@ -32,11 +36,13 @@ function JobRow({ job }: { job: JobLead }) {
             {job.company || 'Unknown company'}
           </Text>
         </View>
-        <View layout={{ paddingHorizontal: 8, paddingVertical: 2 }} style={{ background: difficultyColor(theme, job.atsPlatform), cornerRadius: 4 }}>
-          <Text color="#ffffff" fontSize={11} fontWeight="semibold" numberOfLines={1} iosRenderer="core-text">
-            {job.atsPlatform}
-          </Text>
-        </View>
+        {job.atsPlatform && job.atsPlatform !== 'unknown' ? (
+          <View layout={{ paddingHorizontal: 8, paddingVertical: 2 }} style={{ background: difficultyColor(theme, job.atsPlatform), cornerRadius: 4 }}>
+            <Text color="#ffffff" fontSize={11} fontWeight="semibold" numberOfLines={1} iosRenderer="core-text">
+              {job.atsPlatform}
+            </Text>
+          </View>
+        ) : null}
       </View>
       <Text color={theme.textSecondary} fontSize={14} numberOfLines={2}>
         {job.role}
@@ -100,9 +106,14 @@ export function JobsScreen() {
     }),
   )
 
+  const navigation = useNavigation<StackNavigationProp<JobsStack>>()
+  const [followUps, setFollowUps] = useState<FollowUp[]>([])
+
   const load = useCallback(async () => {
     try {
-      setJobs(await getJobs())
+      const [list, due] = await Promise.all([getJobs(), getFollowUps().catch(() => [] as FollowUp[])])
+      setJobs(list)
+      setFollowUps(due)
       setError(null)
     } catch (err) {
       setError(errorMessage(err))
@@ -115,6 +126,7 @@ export function JobsScreen() {
   useEffect(() => {
     load()
   }, [load])
+  useEffect(() => navigation.addListener('focus', () => load()), [navigation, load])
 
   const filtered = jobs.filter(job => filter === 'all' || statusMatches(job.applicationStatus, filter))
 
@@ -122,7 +134,7 @@ export function JobsScreen() {
     if (filtered.length === 0) {
       const message = error
         ? `Could not load jobs: ${error}`
-        : 'No jobs found. Connect Google Sheets or import a CSV to get started.'
+        : 'No jobs yet. Add some from Find or a watched company, or log a recruiter\'s pitch.'
       rows.replaceData([{ type: 'empty', key: 'empty', data: message }])
     } else {
       const seen = new Set<string>()
@@ -146,6 +158,19 @@ export function JobsScreen() {
       <View layout={{ flexDirection: 'row', padding: 16, paddingTop: insets.top + 12, gap: 12 }}>
         <Stat label="Total" value={jobs.length} />
         <Stat label="Applied" value={applied} />
+      </View>
+      <View layout={{ paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
+        {followUps.slice(0, 3).map(f => (
+          <Pressable key={f.id} onPress={() => navigation.push('Contact', { id: f.id })} layout={{ padding: 12, gap: 2 }} style={{ background: theme.card, cornerRadius: 8 }}>
+            <Text color={new Date(f.followUpAt) < new Date() ? theme.warning : theme.text} fontSize={14} fontWeight="semibold">
+              {`Follow up with ${f.name}${f.companyName ? ` (${f.companyName})` : ''}`}
+            </Text>
+            <Text color={theme.textMuted} fontSize={12}>
+              {[relativeDay(f.followUpAt), f.lastContactAt ? `last contact ${day(f.lastContactAt)}` : null].filter(Boolean).join(' · ')}
+            </Text>
+          </Pressable>
+        ))}
+        <Button small variant="secondary" title="A recruiter reached out" onPress={() => navigation.push('LogOutreach', undefined)} />
       </View>
       <View layout={{ flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, paddingBottom: 12, gap: 8 }}>
         {STATUS_FILTERS.map(name => (
